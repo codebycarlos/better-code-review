@@ -124,17 +124,14 @@ test('one selection over two sentences is one annotation, lit while its field is
   await annotate('Then', 'stop', 'Drop it');
   assert.equal((await pieces()).length, 2);
 
-  // another annotation pressed: the field stays open and its words are swapped
+  // another annotation pressed while a box is open: the box stays on its own words
   const field = page.getByRole('textbox', { name: /Annotate/ });
   await of('Shorter').first().click();
   await field.waitFor();
-  await of('Drop it').hover();
-  await page.mouse.down();
-  await page.waitForTimeout(100);
+  await of('Drop it').click();
+  await lit('Shorter');
   assert.equal(await field.count(), 1);
-  await page.mouse.up();
-  await lit('Drop it');
-  assert.equal(await field.inputValue(), 'Drop it');
+  assert.equal(await field.inputValue(), 'Shorter');
 
   // deleting the first takes all of its pieces with it
   await of('Shorter').first().click();

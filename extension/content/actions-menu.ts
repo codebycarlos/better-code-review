@@ -474,7 +474,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
         copy: () => PRR.block.copyMarked(ctx, planned, found) },
       { id: 'check', label: 'Check changes', count: data.partial ? null : posted.length, sub: posted.length ? 'All posted comments' : 'No posted comments to check.',
         tip: 'Check changes', disabled: !posted.length || (!!agent && bulking), why: !!agent && bulking ? agent + ' is already running' : null, copyOff: !posted.length,
-        run: flags.check ? () => bulk(agent + ' is checking changes', posted, (node) => PRR.reply.busy(node) || !!PRR.agent?.busy(node), (node) => (PRR.agent?.busy(node) ? PRR.agent.stop(node) : PRR.reply.stop(node)), () => PRR.reply.checkAll(true),
+        run: flags.check ? () => bulk(agent + ' is checking changes', posted, (node) => PRR.reply.busy(node) || !!PRR.agent?.busy(node), (node) => (PRR.agent?.busy(node) ? PRR.agent.stop(node) : PRR.reply.stop(node)), () => PRR.reply.checkAll(),
           (node) => PRR.reply.failed(node) || !!PRR.agent?.failed(node)) : null,
         copy: () => PRR.block.copy(ctx, 'bulk-check', (fresh) => fresh.comments.filter((r) => posted.includes(r.node_id)), PRR.reply.openPoints(true)) },
     ];

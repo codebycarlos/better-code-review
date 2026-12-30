@@ -10,7 +10,6 @@ interface Prr {
     provider: { send(type: string, fields?: object): Promise<PrrAiJobReply>; pull(): { url: string; head_sha?: string } };
     marked(): number;
     improveAll(): Promise<void>;
-    open(p: PrrAiTarget | null | undefined, kind: string): void;
     rewrite(node: string): void;
     refresh(context: PrrPageCtx): Promise<void>;
     reset(): void;
@@ -51,13 +50,6 @@ interface Prr {
     const all = marked().map((r) => r.node_id);
     for (let done = 0; done < all.length && PRR.block.on(here) && PRR.agent.halts() === halts; done += 50) await PRR.agent.start('reword', all.slice(done, done + 50));
   };
-  // `p` is a comment the page shows, as PRR.block.onPage() lists them, or its row or node id
-  P.open = function (p: PrrAiTarget | null | undefined, kind: string) {
-    const hit = p && (p as { container?: Element }).container ? PRR.block.hit((p as { container?: Element }).container!) : null;
-    const node = hit ? hit.row.node_id : p && ((p as { node_id?: string }).node_id || p);
-    if (typeof node === 'string' && kind === 'improve' && P.flags().improve) P.rewrite(node);
-  };
-
   // Called with every drawing of the comments.
   P.refresh = async function (context: PrrPageCtx) {
     ctx = context;

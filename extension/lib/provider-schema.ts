@@ -1,4 +1,4 @@
-// A copy of interface/schema.json, which the extension cannot read from outside its folder. tests/unit/provider.test.cts keeps them the same.
+// A copy of interface/schema.json, which the extension cannot read from outside its folder.
 interface PrrSchemaNode {
   $ref?: string; type?: string | string[]; const?: unknown; enum?: unknown[]; minimum?: number;
   minLength?: number; maxLength?: number; pattern?: string; minItems?: number; maxItems?: number; items?: PrrSchemaNode;

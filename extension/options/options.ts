@@ -23,20 +23,12 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
   const SWITCHES: OptFeature[] = ['hide_copilot'];
   const REPO = 'https://github.com/codebycarlos/better-code-review';
-  // the AIs the helper can run, with what each needs
-  const AIS = {
-    claude: { name: 'Claude Code', needs: 'You also need Claude Code, signed in.' },
-    other: { name: 'Another agent adapter', needs: 'After you install the helper, choose Other under Your agent adapter and press Copy prompt. Your coding tool then writes the adapter.' },
-    none: { name: 'No agent', needs: '' }
-  };
-  type HelperAi = keyof typeof AIS;
   const WINDOWS = 'The helper doesn\u2019t work on Windows. Everything else does.';
   const OTHER_COPY = 'The helper is set up for a different copy of this extension.';
   const AGAIN_MS = 3000;
   let platform = '';
   let waiting = '';      // what the helper last answered while the steps to install or update it are shown
   let looking = false;
-  let chosenAi: HelperAi = 'none';
   let release: 'yes' | 'no' | 'unknown' = 'unknown';   // whether this version has a download
   let saved: OptSettings = null!;      // the settings as storage holds them
   let wiping = false;    // all data was just deleted: leave without asking about unsaved words
@@ -230,26 +222,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     return lines;
   }
 
-  // which agent to connect, then the steps for it
-  function installer(parent: HTMLElement) {
-    const set = el('fieldset', 'opt-set'), after = el('div', 'opt-help-steps');
-    const draw = () => {
-      after.replaceChildren();
-      const { needs } = AIS[chosenAi];
-      help(after, [{ text: 'You need macOS or Linux and the GitHub command line tool (gh), signed in.' + (needs ? ' ' + needs : '') }, ...steps(false)]);
-    };
-    set.appendChild(el('legend', 'opt-label', 'Do you also want to connect an agent adapter? (optional)'));
-    (Object.keys(AIS) as HelperAi[]).forEach((id) => {
-      const label = el('label', 'opt-check'), input = el('input');
-      Object.assign(input, { type: 'radio', name: 'helper-ai-kind', id: 'helper-ai-' + id, checked: id === chosenAi });
-      input.addEventListener('change', () => { chosenAi = id; draw(); });
-      label.append(input, ' ' + AIS[id].name);
-      set.appendChild(label);
-    });
-    draw();
-    parent.append(set, after);
-  }
-
   // a newer helper is never offered the download, which would take it back
   const newer = (hello: OptHello) => hello.state === 'protocol' && Number(hello.helper) > C.version;
   const answered = (hello: OptHello) => [hello.ok, hello.state, hello.detail, hello.host_version].join('|');
@@ -264,12 +236,11 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   }
 
   // the box under the status, keeping the keyboard's place when what it held goes
-  function fillHelp(lines: OptLine[], choose = false) {
+  function fillHelp(lines: OptLine[]) {
     const box = $('helper-help');
     const held = box.contains(document.activeElement);
     box.replaceChildren();
     help(box, lines);
-    if (choose) installer(box);
     box.hidden = !box.firstChild;
     if (held) $('h-helper').focus({ preventScroll: true });
   }
@@ -311,7 +282,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       say('helper-status', other ? OTHER_COPY : '');
       $('helper-status').hidden = !other;
       await findRelease();
-      if (platform === 'win') fillHelp(steps(false)); else fillHelp([], true);
+      fillHelp(platform === 'win' ? steps(false) : [{ text: 'You need macOS or Linux and the GitHub command line tool (gh), signed in.' }, ...steps(false)]);
       waiting = platform === 'win' ? '' : answered(hello);
       $('helper-warn').hidden = !other;
       status = null;
@@ -333,13 +304,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     say('helper-status', hello.ok ? connected : lines.shift()!.text);
     $('helper-status').hidden = hello.ok! && !connected;
     fillHelp(lines);
-    if (connected && chosenAi !== 'none' && self.PRR_AI_STATE !== 'ready') {
-      document.dispatchEvent(new CustomEvent('prr:pick-ai', { detail: chosenAi }));
-      const next = el('a', '', chosenAi === 'other' ? 'Next, connect your agent adapter' : 'Next, connect ' + AIS[chosenAi].name);
-      next.href = '#h-ai';
-      next.addEventListener('click', (event) => { event.preventDefault(); show('h-ai'); });
-      $('helper-status').append(' ', next);
-    }
     const box = $('helper-help');
     const fine = box.hidden && github === 'ok';
     label(!hello.ok ? (hello.state === 'protocol' ? 'version' : 'failed') : update ? 'update' : fine ? 'connected' : 'attention', hello.ok ? 'Version ' + String(hello.host_version || 'unknown') : '');

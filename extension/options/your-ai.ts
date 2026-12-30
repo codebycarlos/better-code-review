@@ -101,7 +101,7 @@ declare var PRR_AI_STATE: string | undefined;
     tell(ai);
   }
 
-  const SHARED = ['When you press an agent button, the program you choose gets what that button needs. This can include the pull request’s address, title, description, commit messages and ticket points; comments, replies and usernames; related code; and your annotations and prompts.',
+  const SHARED = ['When you press an agent button, the program you choose gets what that button needs. This can include the pull request’s address and commit; comments, replies and usernames; the lines of code they are on; and your annotations and prompts.',
     'An agent review starts your agent with your own settings, and those decide what it can read. The Claude Code adapter gives it your review request and the pull request’s address. For the other buttons, it sends the comments and your prompt, and Claude reads what else it needs, as your settings allow.',
     'Address changes code in your copy of the repository, then commits and pushes it. As soon as the agent answers, Edit saves the new text to your pending comment on GitHub, and Draft reply saves a pending reply there.',
     'The program may send all this to an AI company, whose terms then apply.',
@@ -149,7 +149,7 @@ declare var PRR_AI_STATE: string | undefined;
   async function finish(name: string) {
     document.dispatchEvent(new CustomEvent('prr:allowed'));
     const reply = await send('ai.connect', { id: name });
-    if (!(reply && reply.ai && reply.ai.state === 'missing')) { show(reply); return; }
+    if (!reply || !reply.ai || reply.ai.state === 'ready') { show(reply); return; }
     // nothing was saved: the row shows what was connected before, and the message says what happened
     show(await send('ai.hello', { fresh: true }));
     status(reply.ai);
@@ -164,11 +164,6 @@ declare var PRR_AI_STATE: string | undefined;
     else self.PRRUI.banner.show('Could not copy. Try again.', 'error', $('ai-other'));
   });
   $('ai-kind').addEventListener('change', () => kind(chosen()));
-  // the AI chosen while installing the helper, unless one is connected already
-  document.addEventListener('prr:pick-ai', (event) => {
-    if (connection && connection.state === 'ready') return;
-    kind((event as CustomEvent<string>).detail);
-  });
   $('ai-form').addEventListener('submit', connect);
   $('ai-disconnect').addEventListener('click', async () => {
     $('ai-name').value = '';

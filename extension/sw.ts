@@ -1,4 +1,4 @@
-// Service worker: the only place that talks to the helper and to the connected agent. A content script never reaches it any other way.
+// Service worker: content scripts reach the helper and the connected agent only through here.
 interface PrrPendingIds { comments: any[]; others: any[]; unavailable: string }
 interface PrrEarlier { review_id: string; review: any; findings: any[] }
 'use strict';
@@ -40,7 +40,7 @@ function callHost(op: string, fields: object | undefined, caller?: string) {
 // The helper, as lib/reviews.js asks it for one of its operations about this pull request.
 const hostFor = (fields: object, caller?: string) => (name: string, more?: object) => callHost(name, Object.assign({}, fields, more), caller);
 
-// The helper names the review to show (`pick`): the fullest made for this head, else the fullest at the newest review's commit, marked stale.
+// The helper names the review to show (`pick`).
 function pickedReview(list: any) {
   return list.reviews.find((r: any) => r && r.id === list.pick) || null;
 }

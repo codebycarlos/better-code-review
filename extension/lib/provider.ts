@@ -146,8 +146,8 @@ declare var PRR_PROVIDER: {
     const mine = ++turn;
     // the new one is asked first: a mistyped name must not cancel what is running
     const ai = await ask(id);
-    // nothing is registered under this name, so it is not kept: GitHub would say the AI is not answering
-    if (mine !== turn || ai.state === 'missing') return { ok: true, ai };
+    // one that does not connect is not kept, so the working one stays
+    if (mine !== turn || ai.state !== 'ready') return { ok: true, ai };
     cancelAll();
     await set(chrome.storage.local, CONNECTION, { id });
     await set(chrome.storage.local, HELLO, Object.assign({ at: Date.now() }, ai));

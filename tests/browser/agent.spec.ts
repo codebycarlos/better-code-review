@@ -29,7 +29,7 @@ test('Explain shows the answer under the comment, and Dismiss removes it', { ski
   await page.getByText('It guards an empty list.').waitFor({ state: 'detached' });
 }));
 
-test('Address runs once, sets Addressed and shows the commit', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {
+test('Address runs once, leaves the status alone and shows the commit', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {
   await open(page, 'address');
   await page.getByText(/is addressing this/).waitFor();
   await page.waitForFunction(() => (window as any).fake.run);
@@ -41,7 +41,7 @@ test('Address runs once, sets Addressed and shows the commit', { skip: S.skip, t
   await page.clock.runFor(6000);
   await page.getByText('Guarded the empty list.').waitFor();
   assert.ok(await page.getByRole('link', { name: 'Guard the empty list' }).isVisible());
-  await page.getByRole('button', { name: /Status: Addressed/ }).first().waitFor();
+  assert.equal(await page.getByRole('button', { name: /Status: Addressed/ }).count(), 0);
 }));
 
 test('Stop before a commit changes nothing', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {

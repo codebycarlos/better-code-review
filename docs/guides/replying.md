@@ -6,7 +6,7 @@ For when people, or a review bot, left comments on your pull request.
 
 1. At the top of the pull request, open the agent button and choose **Marked comments**. With no agent connected, this copies a prompt to paste into your coding tool.
 2. Your agent checks each comment against the code, then changes the code or tells you why not.
-3. A connected agent marks what it changed as **Addressed**. Otherwise, [set the status](#mark-what-you-have-addressed) yourself.
+3. [Set the status](#mark-what-you-have-addressed) yourself once you are happy. The agent does not change it.
 4. Reply yourself, or [draft a reply](#draft-a-reply). If a connected agent changes no code, it may save a pending reply for you to check.
 
 <picture>

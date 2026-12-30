@@ -29,9 +29,6 @@ export const DifferentVersion = preferences({ helper: 'old' });
 export const HelperNotInstalled = row('helper', { helper: 'missing' });
 export const HelperNoDownloadYet = row('helper', { helper: 'missing', release: 'no' });
 export const HelperDownloadNotKnown = row('helper', { helper: 'missing', release: 'unknown' });
-const chooseAi = (id: string) => (page: Document) => page.getElementById('helper-ai-' + id)!.click();
-export const HelperWithAnotherAi = row('helper', { helper: 'missing' }, chooseAi('other'));
-export const HelperWithNoAi = row('helper', { helper: 'missing' }, chooseAi('none'));
 export const HelperJustInstalled = row('helper', { helper: 'arrives' }, (page: Document) => {
   page.documentElement.dataset.helperThere = 'yes';
   page.getElementById('recheck')!.click();

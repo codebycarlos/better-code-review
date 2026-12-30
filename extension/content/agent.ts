@@ -8,7 +8,7 @@ interface Prr { agent?: any }
   const POLL_MS = 500, RUN_POLL_MS = 5000, APPLIED = 'prr.addressApplied', DISMISSED = 'prr.addressDismissed';
   const boxes = new Map<string, any>();      // comment or point id -> what its box shows
   const points = new Map<string, any>();     // summary points the page drew: id -> {title, more, path, line, author}
-  const was = new Map<string, string | null>();      // the status a comment had before a run set it Addressed
+
   let ctx: PrrPageCtx | null = null, run: { id: string; started: number; timer?: number; nodes: string[] } | null = null, looked = '', addressing = false, halts = 0;
   // Stop pressed before the run has an id waits for it; `halting` is the stop in flight
   let starting: { stop: boolean; done: Promise<boolean>; end(stopped: boolean): void } | null = null, halting: Promise<boolean> | null = null;
@@ -326,15 +326,7 @@ interface Prr { agent?: any }
     const node = result.key, mark = found.id + ' ' + node;
     if ((await list(APPLIED)).includes(mark)) return {};
     let said: any = {};
-    // the only status an agent changes by itself, and only where it asked for the code
-    if (result.outcome === 'addressed') {
-      const status = savedOf(node).status || null;
-      if (!status || status === 'reply') {
-        was.set(node, status);
-        const saved = await PRR.block.save(ctx, row || { node_id: node }, row ? { status: 'addressed', seen_id: row.last_id || row.id } : { status: 'addressed' });
-        if (!saved.ok) return { error: 'The status was not saved. ' + words(saved), retry: 'Try again' };
-      }
-    } else if (result.reply && row) {
+    if (result.outcome !== 'addressed' && result.reply && row) {
       const sent = await PRR.block.ask(PRR.contract.op.REPLY_PENDING, place({ comment_id: row.id, text: result.reply }));
       // the draft stays in the box until it is saved
       if (!sent.ok || !sent.added) return { text: result.reply, error: sent.reason === 'pending-reply' ? 'You already have a pending reply here.' : words(sent), retry: 'Save as pending reply' };
@@ -433,7 +425,6 @@ interface Prr { agent?: any }
       if (!box.run || box.run.id !== found.id) return;
       boxes.set(node, done ? { kind: 'address', running: false, tone: 'done', title: 'Reverted', commits: reply.commits }
         : { kind: 'address', run: found, running: false, tone: 'bad', title: 'Couldn\u2019t revert', commits: found.commits, error: reply.message || words(reply), details: reply.details });
-      if (done && was.has(node)) { const row = rowOf(node); PRR.block.save(ctx, row || { node_id: node }, { status: was.get(node) }); was.delete(node); }
     });
     if (done) announce('Reverted');
     redraw();
@@ -462,10 +453,9 @@ interface Prr { agent?: any }
     explain: (node: string) => start('explain', [node]),
     sig: (node: string) => (boxes.has(node) || savedOf(node).explain || (points.has(node) && savedOf(node).ai) ? version + 1 : 0),
     point: (key: string, point: object) => points.set(key, point),
-    pointFacts: (key: string) => points.get(key),
     failed: (node: string) => !!(boxes.get(node) && boxes.get(node).tone === 'bad'),
     addressing: () => addressing,
-    open(next: PrrPageCtx) { if (!ctx || ctx.owner !== next.owner || ctx.repo !== next.repo || ctx.pr !== next.pr) { boxes.clear(); points.clear(); was.clear(); if (run) clearTimeout(run.timer); run = null; addressing = false; looked = ''; jobbed.clear(); outcomes.clear(); } ctx = next; },
+    open(next: PrrPageCtx) { if (!ctx || ctx.owner !== next.owner || ctx.repo !== next.repo || ctx.pr !== next.pr) { boxes.clear(); points.clear(); if (run) clearTimeout(run.timer); run = null; addressing = false; looked = ''; jobbed.clear(); outcomes.clear(); } ctx = next; },
     look,
   };
 })();

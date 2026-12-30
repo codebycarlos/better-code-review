@@ -21,13 +21,12 @@ interface PrrReplyApi {
   drawPoints(): void;
   reopenCheck(node: string): void;
   check(node: string, bulk?: PrrReplyBulk): Promise<PrrReplyEnded>;
-  checkAll(all?: boolean): Promise<void>;
-  offers(): PrrReplyOffers;
+  checkAll(): Promise<void>;
+  offers(): { newCommits: { count: number; forced: boolean } | null };
   refresh(next: PrrPageCtx): Promise<void>;
   remove(): void;
   reset(): void;
 }
-interface PrrReplyOffers { drafts: number; checks: number; moved: boolean; pushedSinceComments: boolean; newCommits: { count: number; forced: boolean } | null }
 interface PrrReplyFlags { draft: boolean; check: boolean; improve: boolean }
 type PrrReplyEnded = 'answered' | 'failed' | undefined;
 interface PrrReplyBulk { facts?: () => Promise<PrrReplyFactsReply> }
@@ -159,6 +158,11 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const kinds = PRR.block.kinds(data()!);
     const theirs = new Set(data()!.comments.filter((r) => !r.pending && !r.mine).map((r) => r.thread));
     return data()!.comments.filter((r) => r.thread && !r.pending && !r.resolved && kinds.get(r.node_id) !== 'earlier' && theirs.has(r.thread));
+  }
+  // the comment itself, while its thread can still be replied to
+  function replyRow(node: string): PrrReplyRow | null {
+    const row = rowOf(node);
+    return row && draftable().some((r) => r.thread === row.thread) ? row : null;
   }
   // the comment that opened each unresolved thread, when it is yours
   function submitted(): PrrReplyRow[] {
@@ -576,11 +580,10 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const jobs = helper() && left.get(pageKey());
     if (!jobs) return;
     left.delete(pageKey());
-    const rows = draftable();
     jobs.forEach((list, job) => {
       const ready: PrrReplyReady[] = [];
       atOnce(() => list.forEach(({ row: was, state, facts }) => {
-        const row = rows.find((r) => r.node_id === was.node_id);
+        const row = replyRow(was.node_id);
         // a draft begun since you came back is not replaced
         if (!row || held.get(row.node_id)?.draft) return;
         entry(row.node_id).draft = state;
@@ -629,7 +632,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     focusOn(node, 'cancel');
     await PRR.block.refresh();
     if (!current(node, state, token)) return;
-    const row = draftable().find((r) => r.node_id === node);
+    const row = replyRow(node);
     if (!row) { fail(node, state, { tone: 'warning', text: helper() ? 'This thread can no longer be replied to.' : 'GitHub could not be reached.' }); return; }
     await run([{ row, state, token }]);
   }
@@ -683,7 +686,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
 
   const checked = new Map<string, number>();       // node id -> the last reply in its thread when it was last checked
 
-  // `bulk`, from "check all": {facts(), queue(task)}. Answers 'answered', 'failed' or nothing.
+  // `bulk`, from "check all": {facts()}. Answers 'answered', 'failed' or nothing.
   // a commit message as the commit block takes it: the first line, then the rest
   R.commitWords = (message?: string) => {
     const [title = '', ...rest] = String(message || '').split('\n');
@@ -732,15 +735,6 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     return ended;
   };
 
-  // nothing to pay for: marked Addressed with no reply since, or already answered for these commits and these replies
-  function settled(row: PrrReplyRow) {
-    const saved = data()!.data[row.node_id] || {};
-    if (doneWith(row)) return true;
-    if (!saved.ai || !since || saved.ai.sha !== since.head) return false;
-    return !factsOfRow(row)!.newer_reply || checked.get(row.node_id) === lastPosted(row).id;
-  }
-  const toCheck = () => submitted().filter((row) => isNewer(row) && !settled(row));
-
   // every posted comment, anyone's, resolved ones too: Resolved does not show that the point was met
   const posted = () => {
     const first = new Map<string, PrrReplyRow>();
@@ -777,10 +771,10 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     });
     return out;
   };
-  R.checkAll = async function (all?: boolean) {
-    const every = all ? posted() : toCheck();
+  R.checkAll = async function () {
+    const every = posted();
     // a check of your own reads its replies; anyone else's comment, and a summary's point, goes to the agent as it is
-    const rest = all ? every.filter((row) => !row.mine).map((row) => row.node_id).concat(pointKeys()) : [];
+    const rest = every.filter((row) => !row.mine).map((row) => row.node_id).concat(pointKeys());
     const rows = every.filter((row) => row.mine).filter((row) => { const at = held.get(row.node_id); return !(at && at.check && at.check.running); });
     if (elsewhere) elsewhere.remove();
     const groups = new Map<string, () => Promise<PrrReplyFactsReply>>();
@@ -817,19 +811,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   // ---- what Actions and the button beside it offer -----------------------------------------------------------------------------------
 
   R.offers = function () {
-    const flags = R.flags();
-    const rows = waiting();
-    const oldest = rows.slice().sort((a, b) => (a.id as number) - (b.id as number))[0];
-    const f = oldest && factsOfRow(oldest);
-    const reviewed = !!since && !!since.review;
-    const moved = reviewed && (since!.new_commits > 0 || since!.force_pushed === true);
-    return {
-      drafts: flags.draft ? undrafted().length : 0,
-      checks: flags.check ? toCheck().length : 0,
-      moved,
-      pushedSinceComments: !!f && f.newer_commits > 0,
-      newCommits: isOpen() && moved && since!.since_command ? { count: since!.new_commits, forced: since!.force_pushed === true } : null
-    };
+    const moved = !!since && !!since.review && (since.new_commits > 0 || since.force_pushed === true);
+    return { newCommits: isOpen() && moved && since!.since_command ? { count: since!.new_commits, forced: since!.force_pushed === true } : null };
   };
 
   // ---- points a code review bot keeps inside its summary -----------------------------------------------------------------------------
@@ -921,13 +904,6 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     });
   }
 
-  async function move(from: string, to: string, text: string) {
-    // both read now: another pull request may be open by the second write
-    const put = place({ node_id: to, text, was: '' }), clear = place({ node_id: from, text: '', was: text });
-    const saved = await PRR.block.ask(op().REPLY_DRAFT_SAVE, put);
-    if (saved.ok && saved.conflict === undefined) await PRR.block.ask(op().REPLY_DRAFT_SAVE, clear);
-  }
-
   // ---- reading ----------------------------------------------------------------------------------------------------------------------
 
   // What the answers are about: they are asked for again when this changes, and now and then for commits pushed since. The same
@@ -952,24 +928,17 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     loadAt = Date.now() + (found.ok && drafts.ok ? LOAD_MS : LOAD_FAILED_MS);
     since = found.ok ? found as unknown as PrrReplySince : null;
     if (drafts.ok) {
-      Object.keys(drafts.drafts!).forEach((from: string) => {
-        let node = from, row = rowOf(node);
-        // saved under another comment of the thread, as a coding session does: it belongs to the one that waits
-        const to = row && draftable().find((r) => r.thread === row!.thread);
-        if (to && to.node_id !== from && !drafts.drafts![to.node_id]) {
-          node = to.node_id;
-          row = to;
-          move(from, node, String(drafts.drafts![from].text));
-        }
-        if (!row || !draftable().some((r) => r.node_id === node)) return;
+      Object.keys(drafts.drafts!).forEach((node: string) => {
+        // shown where it was written, even if someone has replied under it since
+        if (!replyRow(node)) return;
         const at = entry(node);
         const state = at.draft || (at.draft = blank());
         if (state.running || state.sending || state.sent || state.edited) return;
-        if (state.text === drafts.drafts![from].text) { state.stored = state.text; return; }
+        if (state.text === drafts.drafts![node].text) { state.stored = state.text; return; }
         // the AI's words stay in the box; the kept draft is still noted, so that saving over it is not read as another tab
-        if (state.text && state.ran) { state.stored ||= String(drafts.drafts![from].text); return; }
-        state.stored = String(drafts.drafts![from].text);
-        setText(state, String(drafts.drafts![from].text));
+        if (state.text && state.ran) { state.stored ||= String(drafts.drafts![node].text); return; }
+        state.stored = String(drafts.drafts![node].text);
+        setText(state, String(drafts.drafts![node].text));
       });
     }
     PRR.block.redraw();
