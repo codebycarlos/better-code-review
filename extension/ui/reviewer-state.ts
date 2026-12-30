@@ -248,13 +248,10 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     view.links = view.links.concat(links(review, input!));
     view.unread = Boolean(review && input!.pending && input!.pending.unavailable);
     if (review && status.comments && status.comments.failed > 0) view.menu = view.menu.concat(ITEMS.refused);
-    // Files the helper could not read, each with its reason.
-    const bad = Array.isArray(status.unreadable) ? status.unreadable : [];
-    view.written = view.written.concat(bad.map((u) => clean(u.file + ': ' + u.reason, 300)).filter((line) => !view.written.includes(line)));
     view.notes = notes(info);
     if (status.fix && UI.errors && UI.errors.inPreferences(status.fix) && !view.menu.some((spec) => spec.id === ITEMS.preferences.id)) view.menu = view.menu.concat(ITEMS.preferences);
     // With nothing saved or running there is nothing to say.
-    view.hidden = !review && !status.running && !input!.started && !bad.length && status.commands === 'missing';
+    view.hidden = !review && !status.running && !input!.started && status.commands === 'missing';
     // With no AI connected the buttons stay: the dialog says one is needed and leads to Preferences.
     if (status.ai !== 'none' && status.commands && status.commands !== 'ok') {
       view.direct = view.direct.filter((spec) => !AI.includes(spec.id));
