@@ -8,8 +8,8 @@ const many = (n: number, kind: string) => Array(n).fill(kind);
 const at = ({ waiting = 0, ...options }) => () => screen('top', top({ own: true, more: many(Math.max(0, waiting - 1), 'waiting'), ...options }),
   file('src/cart/total.ts', comment({ kind: waiting && options.state !== 'merged' ? 'waiting' : 'quiet', author: 'sam-k', when: '2 hours ago' })));
 const review = (options: Omit<TopOptions, 'improve'> & { improve?: boolean | number }) => () => screen('top', top({ own: false, ...options } as TopOptions), file('src/cart/total.ts', comment({})));
-const COPY = '.gh-header-actions .prr-copy button';
-const actions = press('.prr-page-actions .prr-copy button');
+const COPY = '.gh-header-actions .prr-agent-button';
+const actions = press('.prr-page-actions .prr-agent-button');
 
 export const YourPullRequestThreeWaiting = { render: at({ waiting: 3 }) };
 export const CopyPromptForAllComments = { render: at({ waiting: 3 }), play: press(COPY) };
@@ -17,7 +17,7 @@ export const CopyPromptForAllComments = { render: at({ waiting: 3 }), play: pres
 export const CopyPromptForCommentsOnThisPage = { render: () => screen('top', top({ own: true }),
   file('src/cart/total.ts', ...[1, 2, 3].map(() => comment({ kind: 'waiting', author: 'sam-k', when: '2 hours ago' })))), play: press(COPY) };
 export const CopyPromptForOneComment = { render: at({ waiting: 1 }), play: press(COPY) };
-export const CopyPromptForMyPendingComments = { render: review({ unsent: 2, more: many(2, null as unknown as string) }), play: press('.prr-page-actions .prr-copy button') };
+export const CopyPromptForMyPendingComments = { render: review({ unsent: 2, more: many(2, null as unknown as string) }), play: press('.prr-page-actions .prr-agent-button') };
 export const NothingWaiting = { render: at({ waiting: 0 }) };
 export const Merged = { render: at({ waiting: 3, state: 'merged' }) };
 export const ActionsWithAiComments = { render: review({ more: many(16, 'ai') }), play: actions };

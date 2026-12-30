@@ -44,7 +44,7 @@ const openActions = press('.prr-agent-button[aria-label$=" actions"], .prr-agent
 const drafts = { own: true, offers: { drafts: 3, pushedSinceComments: true } };
 const back = { own: false, offers: { checks: 2, moved: true, newCommits: { count: 3 } } };
 export const ActionsWithDrafts = { render: onTop(drafts), play: openActions };
-export const ActionsComingBack = { render: onTop(back), play: openActions };
+export const ActionsComingBack = { render: () => screen('top', top(back), file('src/cart/total.ts', ...[1, 2].map(() => comment({ kind: 'posted', convention: null })))), play: openActions };
 
 export const HiddenPoints = { render: () => screen('ai', el('div', { class: 'prr-ai-box' }, UI.replyPanel.points([
   { where: 'src/cart/total.ts:12', title: 'Check the item exists before reading its price.' },

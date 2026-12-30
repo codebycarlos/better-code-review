@@ -252,7 +252,7 @@ async function draw(root: HTMLElement) {
   const under = (id: string) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); };
   PRR.agentName = list.find((c) => c.agent)?.agent || '';
   PRR.reply = {
-    posted: () => list.filter((c) => c.kind === 'posted').map((c) => 'c' + c.id), openPoints: () => [], busy: () => false, stop: nothing,
+    posted: () => list.filter((c) => c.kind === 'posted').map((c) => 'c' + c.id), openPoints: () => [], openPointKeys: () => [], busy: () => false, stop: nothing,
     flags: () => at.offers || {},
     offers: () => at.offers || {}, footer: (row: { node_id: string }) => { const c: Partial<Drawn> = byNode.get(row.node_id) || {}; return { posted: c.kind === 'posted', draft: c.draft !== undefined ? c.draft : !alone && c.kind === 'waiting' && !c.under, check: !!c.check }; },
     box: (id: string) => (improveOf(id) ? null : under(id)),

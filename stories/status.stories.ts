@@ -5,15 +5,16 @@ export default { title: '5a/1 Status', parameters: { ui: ['set-status', 'comment
 const UI = self.PRRUI;
 const nothing = () => {};
 const on = { set: nothing, resolve: nothing, unresolve: nothing, copy: () => Promise.resolve(true), draft: nothing, improve: nothing, check: nothing, showCheck: nothing } as unknown as PrrCommentOn;
+// the shadow root reads this, so it is set before the parts are drawn
+const openRoots = () => { self.PRR = Object.assign(self.PRR || {}, { config: { ...(self.PRR || {}).config, shadowMode: 'open' } }) as unknown as Prr; };
 // drawn by hand, not by the page's own code: only the parts under the comment are on show
 const card = (under: HTMLElement) => {
-  self.PRR = Object.assign(self.PRR || {}, { config: { ...(self.PRR || {}).config, shadowMode: 'open' } }) as unknown as Prr;
   const { host } = UI.shadow('div', 'prr-block', under);
   host.classList.add('prr-thread');
   return el('div', { class: 'gh-page prr-part' }, el('div', { class: 'gh-column' }, el('section', { class: 'gh-box file' }, el('div', { class: 'gh-file' }, 'src/cart/total.ts'),
     el('div', { class: 'gh-thread' }, el('div', { class: 'gh-body', style: 'padding:0 16px' }, el('p', {}, 'Could this return early?')), host))));
 };
-const foot = (data: Partial<PrrCommentData>) => () => card(UI.commentBlock.footer({ kind: 'posted', submitted: true, canResolve: true, ...data }, on)!.root);
+const foot = (data: Partial<PrrCommentData>) => () => { openRoots(); return card(UI.commentBlock.footer({ kind: 'posted', submitted: true, canResolve: true, ...data }, on)!.root); };
 const STATUS = '[data-act="status"]';
 const dark = { globals: { theme: 'dark' } };
 const narrow = { globals: { viewport: { value: 'narrow' } } };

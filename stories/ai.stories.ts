@@ -34,6 +34,6 @@ export const StopAfterCommit = { render: () => {
 export const CommentMenu = { render: () => screen('ai', file('src/cart/total.ts', comment())), play: press('[aria-label="Actions"]') };
 
 const onTop = (improve: any) => () => screen('top', top({ own: false, improve, more: ['ai', 'ai'] }), file('src/cart/total.ts', comment({ aiReview: false, convention: null })));
-const openActions = press('.prr-page-actions .prr-copy button');
+const openActions = press('.prr-page-actions .prr-agent-button');
 export const ActionsWithImprove = { render: onTop(3), play: openActions };
 export const ActionsNothingMarked = { render: onTop(0), play: openActions };

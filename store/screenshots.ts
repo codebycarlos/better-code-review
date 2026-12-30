@@ -113,7 +113,8 @@ async function main() {
     await p.waitForTimeout(4000);
     await shot(p, 'screenshot-1-progress');
 
-    await p.locator('#r5000001').getByRole('button', { name: /^Copy prompt/ }).click();
+    await p.locator('#r5000001 .prr-agent-button').click();
+    await p.locator('#r5000001 .prr-agent-row').first().hover();
     await p.waitForTimeout(400);
     await shot(p, 'screenshot-3-copy-prompt');
     await p.keyboard.press('Escape');
