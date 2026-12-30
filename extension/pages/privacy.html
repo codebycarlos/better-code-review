@@ -41,7 +41,7 @@
 <h2>What goes to GitHub</h2>
 <ul>
 <li>The side panel asks <code>github.com/pulls/inbox</code> for the pull requests that need you, with your browser's GitHub sign-in: when you open it, come back to it after two minutes or press <strong>Refresh</strong>.</li>
-<li>A comment changes only when you press a button such as <strong>Update comment</strong>, <strong>Reply</strong> or <strong>Delete</strong>, or an agent button, or when an agent you connected rewrites one of your pending comments. <strong>Reword</strong> saves the new text to your pending comment, and <strong>Draft reply</strong> saves a pending reply, as soon as your agent answers. An agent review adds comments to your pending review. <strong>Address</strong> changes code in your copy of the repository, commits it and pushes it. Your agent runs with your own permissions.</li>
+<li>A comment changes only when you press a button such as <strong>Update comment</strong>, <strong>Reply</strong> or <strong>Delete</strong>, or an agent button, or when an agent you connected rewrites one of your pending comments. <strong>Edit</strong> saves the new text to your pending comment, and <strong>Draft reply</strong> saves a pending reply, as soon as your agent answers. An agent review adds comments to your pending review. <strong>Address</strong> changes code in your copy of the repository, commits it and pushes it. Your agent runs with your own permissions.</li>
 <li>Choosing <strong>Resolved</strong> as a status presses GitHub's own <strong>Resolve conversation</strong> button, and everyone can see it. Choosing <strong>To address</strong> or <strong>Addressed</strong> on a resolved thread unresolves it. Other statuses are not sent to GitHub.</li>
 <li>Comments added by an agent review can end with a mark that holds ids. It shows only in the comment's source.</li>
 <li><strong>Report a bug</strong> opens a GitHub form filled in with the extension version, Chrome version, operating system and the names of failed checks. Nothing is posted until you submit it.</li>
@@ -57,12 +57,12 @@
 <h2>What goes to your agent</h2>
 <p>Nothing from your comments or code, until you connect an agent and press an agent button. The text then goes to your agent, which may send it to an AI company, under that company's privacy terms and prices. Other people wrote some of this text, so check that you may share it.</p>
 <p>Without a press, a connected adapter is asked what it can do and, if it runs agent reviews, for its saved ones when you open a pull request. That request holds the pull request's address.</p>
-<img src="improve-with-ai.svg" alt="When you press Reword, the extension sends your comment to the helper, which starts your agent on your account. The new wording is saved to your pending comment, and you can undo it.">
+<img src="improve-with-ai.svg" alt="When you press Edit, the extension sends your comment to the helper, which starts your agent on your account. The new wording is saved to your pending comment, and you can undo it.">
 <table>
 <thead><tr><th>Button</th><th>What it sends</th></tr></thead>
 <tbody>
 <tr><td>Run agent review</td><td>Your review prompt and the pull request's address</td></tr>
-<tr><td>Reword, Explain, Draft reply, Check changes, Address</td><td>The pull request's address, the prompt for the job, and the comment with its thread, usernames, file, lines, the changed lines around it and your annotations</td></tr>
+<tr><td>Edit, Explain, Draft reply, Check changes, Address</td><td>The pull request's address, the prompt for the job, and the comment with its thread, usernames, file, lines, the changed lines around it and your annotations</td></tr>
 </tbody>
 </table>
 <p>Your agent runs as you set it up, so what else it reads and sends depends on your settings.</p>

@@ -103,7 +103,7 @@ declare var PRR_AI_STATE: string | undefined;
 
   const SHARED = ['When you press an agent button, the program you choose gets what that button needs. This can include the pull request’s address, title, description, commit messages and ticket points; comments, replies and usernames; related code; and your annotations and prompts.',
     'An agent review starts your agent with your own settings, and those decide what it can read. The Claude Code adapter gives it your review request and the pull request’s address. For the other buttons, it sends the comments and your prompt, and Claude reads what else it needs, as your settings allow.',
-    'Address changes code in your copy of the repository, then commits and pushes it. As soon as the agent answers, Reword saves the new text to your pending comment on GitHub, and Draft reply saves a pending reply there.',
+    'Address changes code in your copy of the repository, then commits and pushes it. As soon as the agent answers, Edit saves the new text to your pending comment on GitHub, and Draft reply saves a pending reply there.',
     'The program may send all this to an AI company, whose terms then apply.',
     'Agent features use your own AI account and may cost extra.',
     'If you set up the helper, opening a pull request fetches its comments with your gh sign-in.',

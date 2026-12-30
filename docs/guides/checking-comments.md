@@ -13,7 +13,7 @@ Each comment has one button beside the emoji button. With an [agent connected](g
 
 | On | Choices |
 |---|---|
-| Your pending comment | **Reword**: clearer text |
+| Your pending comment | **Edit**: clearer text |
 | Your posted comment | **Explain**, **Address** (change the code if the comment is right, or say why not), **Check changes** |
 | Someone else's comment | **Explain**, **Address**, **Check changes**, **Draft reply** |
 
@@ -26,7 +26,7 @@ The prompt includes the thread and its convention. You can change the wording in
 
 The button at the top of the pull request has two rows:
 
-- **Marked comments:** reword those marked **Needs rewording**, draft replies to those marked **To reply**, and address those still to address.
+- **Marked comments:** edit those marked **Needs editing**, draft replies to those marked **To reply**, and address those still to address.
 - **Check changes:** every posted comment.
 
 ## Set status
@@ -35,13 +35,13 @@ Each thread has a status, at the end of its bottom row. Each of your pending com
 
 | Your comment is | Choose from |
 |---|---|
-| Pending | **Draft**: where it starts. **Needs rewording**: you want better wording. **Ready**: you are happy to submit it. |
+| Pending | **Draft**: where it starts. **Needs editing**: you want better wording. **Ready**: you are happy to submit it. |
 | Submitted, yours | [**To address**, **Addressed** or **Resolved**](replying.md#mark-what-you-have-addressed) |
 | Someone else's | **To address**, **To reply**, **Addressed** or **Resolved** |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/status-menu-dark.png">
-  <img src="../images/status-menu-light.png" width="800" alt="The status menu on a pending comment, with Draft, Needs rewording and Ready.">
+  <img src="../images/status-menu-light.png" width="800" alt="The status menu on a pending comment, with Draft, Needs editing and Ready.">
 </picture>
 
 A point in a bot's summary can be **To address** or **Addressed**. Only you see these, except **Resolved**, which resolves the conversation on GitHub for everyone.
@@ -70,7 +70,7 @@ Whatever sends a comment to your agent sends its annotations too: every agent ac
   <img src="../images/progress-light.png" width="800" alt="The progress bar of pending comments, with arrows to move between them.">
 </picture>
 
-- **The bar** has a cell for each comment: green for Ready, yellow for Needs rewording. Hover over a cell to see the comment, or press it to go there.
+- **The bar** has a cell for each comment: green for Ready, yellow for Needs editing. Hover over a cell to see the comment, or press it to go there.
 - **The arrows** go to the previous and next comment.
 - **The file and comment switch** swaps the bar between comments and files. With files chosen, the arrows go to the files you have not viewed, including any that changed since you viewed them.
 
@@ -109,17 +109,17 @@ Use GitHub's own **Submit review**. If you use statuses, a line tells you how ma
   <img src="../images/submit-check-light.png" width="800" alt="The Submit review box warning that comments are not marked Ready.">
 </picture>
 
-## Reword
+## Edit
 
 This needs the [helper](getting-started.md#install-the-helper) and an [agent adapter](getting-started.md#connect-an-agent-adapter).
 
-On a pending comment, press the agent button, then **Reword**, or select the three dots, then **Reword**. To say what should change, [add annotations](#say-what-should-change) first.
+On a pending comment, press the agent button, then **Edit**, or select the three dots, then **Edit**. To say what should change, [add annotations](#say-what-should-change) first.
 
 The new wording is saved to your pending comment at once. Press **Undo** to put the old text back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/improve-dark.png">
-  <img src="../images/improve-light.png" width="800" alt="A reworded comment.">
+  <img src="../images/improve-light.png" width="800" alt="An edited comment.">
 </picture>
 
-To reword several at once, mark each one **Needs rewording**. Then open the button at the top and choose **Marked comments**.
+To edit several at once, mark each one **Needs editing**. Then open the button at the top and choose **Marked comments**.

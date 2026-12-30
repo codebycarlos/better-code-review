@@ -1,4 +1,4 @@
-// What the connected agent does to a comment or a summary point: Reword, Draft reply, Explain, Address and Check changes, with
+// What the connected agent does to a comment or a summary point: Edit, Draft reply, Explain, Address and Check changes, with
 // the box under the comment. The service worker holds a job and saves what it wrote, so a reload finds it again and two
 // tabs cannot save it twice. Address runs are kept by the adapter and read back with `addresses`.
 interface Prr { agent?: any }
@@ -14,7 +14,7 @@ interface Prr { agent?: any }
   let starting: { stop: boolean; done: Promise<boolean>; end(stopped: boolean): void } | null = null, halting: Promise<boolean> | null = null;
   const jobbed = new Set<string>();      // comments whose Address run is saved, so a reload finds it
   const outcomes = new Map<string, Promise<any>>();      // run and comment -> what applying its result said, tried once a page
-  const WORKING: Record<string, [string, string]> = { reword: ['Reword', 'is rewording this'], draft: ['Draft reply', 'is drafting a reply'], explain: ['Explain', 'is explaining this'],
+  const WORKING: Record<string, [string, string]> = { reword: ['Edit', 'is editing this'], draft: ['Draft reply', 'is drafting a reply'], explain: ['Explain', 'is explaining this'],
     address: ['Address', 'is addressing this'], check: ['Check changes', 'is checking what changed'] };
   const JOBS: Record<string, string> = { reword: 'improve', draft: 'reply', explain: 'explain', check: 'check' };
   const ANSWERS: Record<string, string> = { addressed: 'Looks addressed.', partly: 'Partly addressed.', not_addressed: 'Not addressed yet.' };
@@ -120,7 +120,7 @@ interface Prr { agent?: any }
     found.container.after(UI.shadow('div', 'prr-block', reply).host);
   }
 
-  // ---- Reword, Draft reply, Explain and a point's check: one job, saved by the service worker
+  // ---- Edit, Draft reply, Explain and a point's check: one job, saved by the service worker
   async function prompts(kind: string, nodes: string[]): Promise<{ list: any[]; keys: string[]; head: string; problem?: string; items: Record<string, any> }> {
     const items: Record<string, any> = {};
     if (kind === 'reword') {
@@ -128,8 +128,8 @@ interface Prr { agent?: any }
       const list: any[] = [], keys: string[] = [];
       nodes.forEach((node) => {
         const row = rowOf(node);
-        if (!row || !row.pending || !row.mine) { put(node, { title: 'Reword', tone: 'bad', error: 'This comment is no longer pending. Nothing was changed.' }); return; }
-        if (typeof row.body !== 'string' || !row.body) { put(node, { title: 'Reword', tone: 'bad', error: 'The comment could not be read. Reload the page and try again.' }); return; }
+        if (!row || !row.pending || !row.mine) { put(node, { title: 'Edit', tone: 'bad', error: 'This comment is no longer pending. Nothing was changed.' }); return; }
+        if (typeof row.body !== 'string' || !row.body) { put(node, { title: 'Edit', tone: 'bad', error: 'The comment could not be read. Reload the page and try again.' }); return; }
         const earlier = (row.thread ? data().comments.filter((r: any) => r.thread === row.thread && r.node_id !== node && !(r.pending && !r.mine)) : [])
           .map((r: any) => ({ author: r.author, mine: !!r.mine, body: r.body || '' }));
         const out: any = { key: node, thread: earlier.concat({ author: row.author, mine: true, body: row.body }) };
@@ -172,7 +172,7 @@ interface Prr { agent?: any }
     await follow(kind, sent.job, live(), made.head);
   }
 
-  const failure = (kind: string, error: string) => ({ tone: 'bad', title: 'Couldn\u2019t ' + { reword: 'reword this', draft: 'draft a reply', explain: 'explain this', check: 'check this', address: 'address this' }[kind as 'reword'],
+  const failure = (kind: string, error: string) => ({ tone: 'bad', title: 'Couldn\u2019t ' + { reword: 'edit this', draft: 'draft a reply', explain: 'explain this', check: 'check this', address: 'address this' }[kind as 'reword'],
     error: error + (kind === 'reword' && !/has not changed|nothing was saved/.test(error) ? ' Your comment has not changed.' : '') });
 
   async function follow(kind: string, job: string, nodes: string[], head: string) {
@@ -222,8 +222,8 @@ interface Prr { agent?: any }
     }
     if (!applied || !applied.ok || !applied.updated) return fail((applied && applied.message) || 'The comment could not be saved.');
     swapBody(node, applied.html, applied.body);
-    announce('Reworded');
-    put(node, { tone: 'done', title: 'Reworded', old: box.seen, now: applied.body, undo: typeof box.seen === 'string' });
+    announce('Edited');
+    put(node, { tone: 'done', title: 'Edited', old: box.seen, now: applied.body, undo: typeof box.seen === 'string' });
   }
   const explained = (text: string) => ({ kind: 'explain', tone: 'info', title: 'Explanation', sub: 'only visible to you', text });
   const checked = (ai: any) => ({ kind: 'check', tone: 'info', title: agentName() + ' check', verdict: ANSWERS[ai.answer] || 'Unsure.', text: ai.why, small: 'Checked commit', commits: [commit(ai.sha, ai.title, ai.description)] });

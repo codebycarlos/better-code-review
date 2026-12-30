@@ -60,7 +60,7 @@ const step = (start: number) => () => {
 };
 
 export const RunAnAgentReview = { render: step(0) };
-export const RewordAComment = { render: step(1) };
+export const EditAComment = { render: step(1) };
 export const FillTheProgressBar = { render: step(2) };
 export const FinalCheck = { render: step(3) };
 export const AnswerAReview = { render: step(4) };

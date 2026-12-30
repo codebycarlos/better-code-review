@@ -271,7 +271,7 @@ declare var PRR_PROVIDER: {
       const text = instructions(id);
       if (text === null) return refuse(id);
       // a run of several says which action its comments are under, as a copied bulk prompt does
-      input.instructions = text + (id === 'bulk-marked' ? '\n\n' + (({ improve: 'Reword', address: 'Address' } as Record<string, string>)[job] || 'Draft reply') : id === 'bulk-check' ? '\n\nCheck changes' : '');
+      input.instructions = text + (id === 'bulk-marked' ? '\n\n' + (({ improve: 'Edit', address: 'Address' } as Record<string, string>)[job] || 'Draft reply') : id === 'bulk-check' ? '\n\nCheck changes' : '');
     }
     return RULES.input(job, input) ? { input } : { refused: no('bad-message') };
   }

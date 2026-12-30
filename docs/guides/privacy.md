@@ -33,7 +33,7 @@ Only if you add the helper or an agent:
 ## What goes to GitHub
 
 - The side panel asks `github.com/pulls/inbox` for the pull requests that need you, with your browser's GitHub sign-in: when you open it, come back to it after two minutes or press **Refresh**.
-- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or an agent button, or when an agent you connected rewrites one of your pending comments. **Reword** saves the new text to your pending comment, and **Draft reply** saves a pending reply, as soon as your agent answers. An agent review adds comments to your pending review. **Address** changes code in your copy of the repository, commits it and pushes it. Your agent runs with your own permissions.
+- A comment changes only when you press a button such as **Update comment**, **Reply** or **Delete**, or an agent button, or when an agent you connected rewrites one of your pending comments. **Edit** saves the new text to your pending comment, and **Draft reply** saves a pending reply, as soon as your agent answers. An agent review adds comments to your pending review. **Address** changes code in your copy of the repository, commits it and pushes it. Your agent runs with your own permissions.
 - Choosing **Resolved** as a status presses GitHub's own **Resolve conversation** button, and everyone can see it. Choosing **To address** or **Addressed** on a resolved thread unresolves it. Other statuses are not sent to GitHub.
 - Comments added by an agent review can end with a mark that holds ids. It shows only in the comment's source.
 - **Report a bug** opens a GitHub form filled in with the extension version, Chrome version, operating system and the names of failed checks. Nothing is posted until you submit it.
@@ -52,12 +52,12 @@ Nothing from your comments or code, until you connect an agent and press an agen
 
 Without a press, a connected adapter is asked what it can do and, if it runs agent reviews, for its saved ones when you open a pull request. That request holds the pull request's address.
 
-![When you press Reword, the extension sends your comment to the helper, which starts your agent on your account. The new wording is saved to your pending comment, and you can undo it.](../images/improve-with-ai.svg)
+![When you press Edit, the extension sends your comment to the helper, which starts your agent on your account. The new wording is saved to your pending comment, and you can undo it.](../images/improve-with-ai.svg)
 
 | Button | What it sends |
 |---|---|
 | Run agent review | Your review prompt and the pull request's address |
-| Reword, Explain, Draft reply, Check changes, Address | The pull request's address, the [prompt](settings.md#prompts) for the job, and the comment with its thread, usernames, file, lines, the changed lines around it and your annotations |
+| Edit, Explain, Draft reply, Check changes, Address | The pull request's address, the [prompt](settings.md#prompts) for the job, and the comment with its thread, usernames, file, lines, the changed lines around it and your annotations |
 
 Your agent runs as you set it up, so what else it reads and sends depends on your settings.
 

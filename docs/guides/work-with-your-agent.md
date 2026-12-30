@@ -10,13 +10,13 @@ The helper includes an MCP server, so your agent can work on your comments direc
 
 Then ask for what you want, with the pull request's link. For example:
 
-> Rewrite my comments marked Needs rewording on this pull request, following my annotations.
+> Rewrite my comments marked Needs editing on this pull request, following my annotations.
 
 A rewrite leaves the comment's status as it is.
 
 Every comment has a number in its header, so you can also go through them one by one:
 
-> #1 - address, #2 - reword, #3 - draft a reply saying we'll do it later
+> #1 - address, #2 - edit, #3 - draft a reply saying we'll do it later
 
 For a single comment, you can copy its link with the button on its **Comment #2** label and paste that instead:
 

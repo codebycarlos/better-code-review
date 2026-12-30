@@ -38,13 +38,13 @@ const SHOTS: [name: string, ...story: Story][] = [
   ['hide-copilot', 'Preferences', 'GitHubButtons', { height: 128, above: 16 }],
   ['status-menu', '5a/1 Comment blocks', 'SetStatusMenu', onlyCard],
   ['coming-back', '6 and 7/Replies and coming back', 'ActionsComingBack', {}],
-  ['comment-menu', '5b/1 Reword', 'CommentMenu', { ...card, to: '.gh-action-menu', hover: '[data-prr-item="editor"]' }],
+  ['comment-menu', '5b/1 Edit', 'CommentMenu', { ...card, to: '.gh-action-menu', hover: '[data-prr-item="editor"]' }],
   ['comment', '5a/1 Comment blocks', 'StatusReady', onlyCard],
   ['comment-number', '5a/1 Comment blocks', 'YourPendingAiComment', card],
   ['comment-ai', '5a/1 Comment blocks', 'WithAgent', card],
   ['comment-copy-prompt', '5a/1 Comment blocks', 'ButtonsCopyPrompt', card],
   ['copy-prompt', '5a/2 Top of the pull request', 'CopyPromptForCommentsOnThisPage', { alone: true, press: '.gh-header-actions .prr-agent-button' }],
-  ['improve', '5b/1 Reword', 'Reworded', card],
+  ['improve', '5b/1 Edit', 'Edited', card],
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
   ['panel', 'Side panel page', 'NotSubmittedNoHelper', { width: 360, height: 580 }],
   ['preferences', 'Preferences', 'NoHelper', { whole: true }],
@@ -78,7 +78,7 @@ const SCENES: Record<string, Scene> = {
   'ai-review': { panels: [
     { x: 30, y: 130, story: ['Reviewers row', 'Reviewed', { from: '#storybook-root > *', to: '#storybook-root > *', crop: 0, width: 288 }] },
     { x: 332, y: 28, story: ['5a/1 Comment blocks', 'YourPendingAiComment', box(540)] }] },
-  improve: { panels: [{ x: 84, y: 28, story: ['5b/1 Reword', 'Reworded', box(720)] }] },
+  improve: { panels: [{ x: 84, y: 28, story: ['5b/1 Edit', 'Edited', box(720)] }] },
   follow: { panels: [
     { x: 24, y: 46, story: ['6 and 7/Replies and coming back', 'LooksAddressed', box(420)] },
     { x: 452, y: 20, story: ['6 and 7/Replies and coming back', 'Draft', box(420)] }] }

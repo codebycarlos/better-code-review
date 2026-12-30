@@ -18,7 +18,7 @@ Better Code Review adds code review tools to GitHub pull requests, mostly around
 Mark where each comment stands and see what is left before you submit. The helper and agents are optional.
 
 WHAT YOU GET WHEN YOU INSTALL IT
-• Mark each pending comment Draft, Needs rewording or Ready, with a warning before you submit
+• Mark each pending comment Draft, Needs editing or Ready, with a warning before you submit
 • Annotate your own pending comment to say what should change, and copy it as a prompt
 • See how many comments are ready, and step through them when the page shows them all
 • Open the changes since your review or a comment in one click, and spot new replies
@@ -36,7 +36,7 @@ IF YOU ADD THE HELPER
 The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses, notes and drafts in a file. Add it from Preferences. It runs on Mac and Linux and needs the GitHub command line tool (gh).
 
 IF YOU ALSO CONNECT YOUR AGENT
-• Reword a comment
+• Edit a comment
 • Run an agent review with your own setup, and get its findings as pending comments to check
 • Address comments, draft replies, and check if a comment was addressed
 • Review only new commits

@@ -280,7 +280,7 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
   return withKept(op, fields, reply);
 }
 
-// What a finished job writes: a reworded pending comment, a pending reply, or an explanation kept here. The answer to each
+// What a finished job writes: an edited pending comment, a pending reply, or an explanation kept here. The answer to each
 // write goes back with the job, by comment.
 (self as any).PRR_APPLY = async (name: string, place: any, result: any) => {
   const applied: Record<string, any> = {};

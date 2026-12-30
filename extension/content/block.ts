@@ -297,7 +297,7 @@ interface Prr {
     return { id: reply ? row.id : first.id, annotations: wish(first), mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
       replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending, annotations: wish(r) })), about: reply, convention: convention ? convention.title : '' };
   }
-  // Several comments to address, reply to or reword go in the bulk prompt, under a heading for the action.
+  // Several comments to address, reply to or edit go in the bulk prompt, under a heading for the action.
   function promptText(ctx: PrrPageCtx, data: PrrBlockData, kind: PrrPromptKind, rows: PrrBlockRow[], prompts?: Record<string, string>, points: PrrPromptComment[] = []) {
     if (!rows.length && !points.length) throw new Error('nothing to copy');
     const whole = kind === 'address' || kind === 'draft-reply' || kind === 'explain';
@@ -1409,7 +1409,7 @@ interface Prr {
     const ctx = last.ctx, row = hit.row;
     const list = [];
     const flags: Partial<PrrAiFlags> = PRR.ai ? PRR.ai.flags() : {};
-    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Reword', run: () => PRR.ai.rewrite(row.node_id) });
+    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Edit with agent', run: () => PRR.ai.rewrite(row.node_id) });
     // the helper finds your copy of the repository, so without it there is nothing to open
     if (row.path && last.data && !last.data.alone) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
       openInEditor(ctx!, row, document.activeElement as HTMLElement | null, (said, links = []) => {

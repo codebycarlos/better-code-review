@@ -35,14 +35,14 @@ If the tools are missing, work from the prompt the user pasted, and use `gh` to 
 
 ## Comment numbers
 
-The user may say "#1 - address, #2 - reword". Match each to `number` in `list_comments`. Write them to the user as #1, but never put a number in a draft or a comment. Only the user sees the numbers, and GitHub links #1 to an issue. A pasted comment link works as the `id`.
+The user may say "#1 - address, #2 - edit". Match each to `number` in `list_comments`. Write them to the user as #1, but never put a number in a draft or a comment. Only the user sees the numbers, and GitHub links #1 to an issue. A pasted comment link works as the `id`.
 
 ## Statuses
 
 | `status` | Shown as | Meaning |
 |---|---|---|
 | `draft` | Draft | A pending comment, not checked yet |
-| `improve` | Needs rewording | Rewrite it, following `change_request` |
+| `improve` | Needs editing | Rewrite it, following `change_request` |
 | `ready` | Ready | The user is happy to submit it |
 | `none` | To address | A submitted thread still to deal with |
 | `reply` | To reply | Someone else's thread waiting for an answer |
@@ -55,7 +55,7 @@ Statuses are private to the user and you. Resolving is the one change everyone s
 | They say | Do |
 |---|---|
 | Address | Deal with the comment in the code. If you change nothing, say why. A comment that only asks a question gets a draft reply |
-| Reword | Rewrite the pending comment with `update_pending_comment`, following their annotations |
+| Edit | Rewrite the pending comment with `update_pending_comment`, following their annotations |
 | Draft reply | Write it with `write_draft` |
 | Explain | Say what the comment means and whether it holds. Change nothing |
 | Check changes | Say whether the code now deals with the comment |

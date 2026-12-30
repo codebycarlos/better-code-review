@@ -13,7 +13,7 @@ Start with **Copy prompt**. It needs no setup.
 
 1. On a pull request, open **Files changed**.
 2. Write a comment and choose **Start a review**.
-3. On a comment, press the copy button beside the emoji button, choose **Reword**, and paste into your AI coding tool.
+3. On a comment, press the copy button beside the emoji button, choose **Edit**, and paste into your AI coding tool.
 4. Press the status button, which starts as **Draft**, to mark the comment.
 5. In the row at the top, use the arrows to move between your comments.
 6. Submit your review with GitHub's own button.
@@ -27,7 +27,7 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 | Add | To get |
 |---|---|
 | The [helper](#install-the-helper) | Counts of comments to address, submitted conversations and every file in the progress bar |
-| The helper and [an agent](#connect-an-agent-adapter) | Agent reviews, rewording, fixes, reply drafts and checking changes |
+| The helper and [an agent](#connect-an-agent-adapter) | Agent reviews, editing, fixes, reply drafts and checking changes |
 
 ## Install the helper
 

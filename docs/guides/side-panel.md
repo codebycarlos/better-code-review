@@ -19,7 +19,7 @@ A tour with made-up data opens in its own tab when you first turn the extension 
 
 The pull requests you have something unfinished on, newest first:
 
-- Pending comments, with how many are marked Needs rewording or Ready
+- Pending comments, with how many are marked Needs editing or Ready
 - Replies you have written and not sent
 - An agent review by your connected agent, until you open the pull request after it ends
 

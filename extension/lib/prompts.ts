@@ -55,12 +55,12 @@ declare var PRR_PROMPTS: {
     action('address', 'Address', paras('Apply a code fix where one makes sense, then commit and push. ' + NOTHING, VOICE)),
     action('check', 'Check changes', "Check whether later changes do what the comment asks. If you can't tell, say so."),
     action('draft-reply', 'Draft reply', paras('Write a reply and save it as a pending reply on the thread.', VOICE)),
-    action('reword', 'Reword', paras("Rewrite my pending comment so it's clear. Keep what it means.", VOICE)),
+    action('reword', 'Edit', paras("Rewrite my pending comment so it's clear. Keep what it means.", VOICE)),
     action('review', 'Agent review', paras('Please do a PR review of {{pr_url}}', VOICE), 'pr_url'),
     action('bulk-marked', 'Marked comments (bulk)', paras('Work through the comments below, doing what each heading says.',
       'Address: apply a code fix where one makes sense, then commit and push. ' + NOTHING,
       'Draft reply: write a reply and save it as a pending reply on the thread.',
-      "Reword: rewrite my pending comment so it's clear. Keep what it means.", VOICE)),
+      "Edit: rewrite my pending comment so it's clear. Keep what it means.", VOICE)),
     action('bulk-check', 'Check changes (bulk)', "For each comment below, check whether later changes do what it asks. If you can't tell, say so."),
     // for your own coding tool: Copy prompt under Your AI adapter copies it
     { id: 'adapter', group: 'Connect another agent', name: 'Write an adapter', holds: [], text: [
@@ -143,7 +143,7 @@ declare var PRR_PROMPTS: {
   // the opening line and one prompt, filled: what an agent run is sent, and how every copied prompt starts
   const instruction = (id: string, held: PrrTexts, prompts?: PrrTexts) => OPENING + '\n\n' + text(id, held, prompts).replace(/\n+$/, '');
 
-  const HEADINGS: [PrrAction, string][] = [['address', 'Address'], ['draft-reply', 'Draft reply'], ['reword', 'Reword']];
+  const HEADINGS: [PrrAction, string][] = [['address', 'Address'], ['draft-reply', 'Draft reply'], ['reword', 'Edit']];
   function build(kind: PrrPromptKind, data: PrrPromptData, prompts?: PrrTexts) {
     const out = [instruction(kind, values('https://github.com/' + data.repo + '/pull/' + data.pr), prompts)];
     out.push(SAVE);

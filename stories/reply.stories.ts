@@ -94,7 +94,7 @@ export const CommentUnreadWhenDrafting = {
   render: one(theirs, unread),
   play: async ({ canvasElement }: Play) => { await open(canvasElement); await click(canvasElement, '[data-at="again"]'); }
 };
-export const CommentUnreadWhenRewording = {
+export const CommentUnreadWhenEditing = {
   render: one(theirs, unread),
   play: async ({ canvasElement }: Play) => {
     await open(canvasElement);

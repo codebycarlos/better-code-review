@@ -41,8 +41,8 @@ export const NewPendingNarrow = { render: page(PENDING), globals: { files: 'new'
 // the README's first picture: a mistake in your own comment, marked, with what to change being typed
 const WRONG = { status: 'improve', ai: { improve: true }, body: '`find` returns nothing when the item has left the cart, so the total comes out as zero.', request: '- "the total comes out as zero": Wrong, it throws. The next line reads price from undefined.' } as const;
 export const NewPendingHero = { render: page([WRONG, { status: 'ready' }, {}]), play: press('mark[data-prr-ann]'), ...react };
-// the README's picture: an agent review's comment, reworded in place
-const reworded = () => self.PRRUI.resultBox.box({ title: 'Reworded', tone: 'done', undo: true }, { undo: () => {} });
-export const NewPendingAi = { render: page([{ under: reworded }, { status: 'ready' }, { status: 'improve' }]), ...react };
+// the README's picture: an agent review's comment, edited in place
+const edited = () => self.PRRUI.resultBox.box({ title: 'Edited', tone: 'done', undo: true }, { undo: () => {} });
+export const NewPendingAi = { render: page([{ under: edited }, { status: 'ready' }, { status: 'improve' }]), ...react };
 export const NewToAddress = { render: page(TO_ADDRESS, { own: true }), ...react };
 export const NewFiles = { render: page(PENDING, { track: 'files' }), ...react };

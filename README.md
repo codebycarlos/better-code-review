@@ -44,12 +44,12 @@ Everything here comes with the Chrome Web Store install, with nothing else to se
 
 ### You lose track of which comments are finished
 
-Mark each pending comment [Draft, Needs rewording or Ready](docs/guides/checking-comments.md#set-status). A progress bar [steps you through them](docs/guides/checking-comments.md#move-between-your-comments), and you get [a warning](docs/guides/checking-comments.md#submit-your-review) if you go to submit before they are all Ready.
+Mark each pending comment [Draft, Needs editing or Ready](docs/guides/checking-comments.md#set-status). A progress bar [steps you through them](docs/guides/checking-comments.md#move-between-your-comments), and you get [a warning](docs/guides/checking-comments.md#submit-your-review) if you go to submit before they are all Ready.
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/track-dark.png">
-  <img src="docs/images/readme/track-light.png" width="880" alt="The status menu with Draft, Needs rewording and Ready, beside a Finish your review box warning that some comments are not marked Ready.">
+  <img src="docs/images/readme/track-light.png" width="880" alt="The status menu with Draft, Needs editing and Ready, beside a Finish your review box warning that some comments are not marked Ready.">
 </picture>
 </p>
 
@@ -60,7 +60,7 @@ Highlight part of it, or press the pencil for the whole text, and [add an annota
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/comment-copy-prompt-dark.png">
-  <img src="docs/images/comment-copy-prompt-light.png" width="800" alt="The agent menu open on a comment, showing Reword and a button to copy its prompt.">
+  <img src="docs/images/comment-copy-prompt-light.png" width="800" alt="The agent menu open on a comment, showing Edit and a button to copy its prompt.">
 </picture>
 </p>
 
@@ -105,7 +105,7 @@ The helper is a small, optional download that runs on your computer. Some of wha
 | Copy prompt | Open page | Whole pull request | Whole pull request |
 | [Step through the comments left to address](docs/guides/replying.md#see-how-many-are-left) | | ✓ | ✓ |
 | [Open a file in your editor](docs/guides/checking-comments.md#open-the-file) | | ✓ | ✓ |
-| Agent review, rewording, fixes, reply drafts and checks | | | ✓ |
+| Agent review, editing, fixes, reply drafts and checks | | | ✓ |
 
 The [feature matrix](docs/feature-matrix.md) has every feature. The features below need the helper and your agent.
 
@@ -122,7 +122,7 @@ The [feature matrix](docs/feature-matrix.md) has every feature. The features bel
 
 ### Your comment is correct but reads badly
 
-[Reword](docs/guides/checking-comments.md#reword) saves clearer wording to your pending comment, and you can undo it.
+[Edit](docs/guides/checking-comments.md#edit) saves clearer wording to your pending comment, and you can undo it.
 
 <p align="center">
 <picture>
@@ -134,7 +134,7 @@ The [feature matrix](docs/feature-matrix.md) has every feature. The features bel
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/improve-dark.png">
-  <img src="docs/images/readme/improve-light.png" width="880" alt="A reworded pending comment.">
+  <img src="docs/images/readme/improve-light.png" width="880" alt="An edited pending comment.">
 </picture>
 </p>
 

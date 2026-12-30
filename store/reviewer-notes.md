@@ -19,5 +19,5 @@ It runs on macOS or Linux, with the GitHub command line tool:
 1. Run "gh auth login".
 2. In the extension's Preferences, under "Helper", press "Allow the helper".
 3. Copy the command shown there and run it in a terminal.
-No AI account is needed to test the agent buttons: interface/example/README.md connects a sample adapter whose Reword button only tidies spaces.
+No AI account is needed to test the agent buttons: interface/example/README.md connects a sample adapter whose Edit button only tidies spaces.
 ```

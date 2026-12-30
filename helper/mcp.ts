@@ -13,7 +13,7 @@ const NAME = 'better-code-review';
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const LINE_MAX = 1024 * 1024;
 const INSTRUCTIONS = '`change_request` holds the user\'s notes to you on a comment, theirs or not: follow them in whatever they ask. On their pending comment it says what should change: follow it with update_pending_comment. '
-  + 'The user may name comments by number, such as "#1 - address, 2 - reword": match them to `number` in list_comments, '
+  + 'The user may name comments by number, such as "#1 - address, 2 - edit": match them to `number` in list_comments, '
   + 'and write them to the user as #1. Never put such a number in a draft or a comment: only the user sees it, and GitHub links #1 to an issue. '
   + 'They may also paste a comment\'s link: the owner, repo and pr are in it, and the whole link works as `id`. '
   + 'Guide to working with Better Code Review: https://github.com/codebycarlos/better-code-review/blob/main/docs/agent-guide.md';
@@ -33,7 +33,7 @@ export const TOOLS = [
   tool('list_comments', 'Every comment of a pull request with its status and unsent draft.', PR, Object.keys(PR)),
   tool('get_comment', 'One comment with its status, unsent draft and diff hunk.', ID, Object.keys(ID)),
   tool('set_status', "Sets one comment's status, which only the user and you see. Nothing changes on GitHub. A pending comment of the user's is draft, "
-    + "improve (Needs rewording) or ready; a submitted one is none (To address) or addressed, "
+    + "improve (Needs editing) or ready; a submitted one is none (To address) or addressed, "
     + "or reply (To reply) where someone else started the thread. "
     + '`change_request` also sets what should change (empty clears it), one line for each annotation: '
     + '- "words copied from the comment": what should change. Only when they ask.',

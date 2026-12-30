@@ -3,7 +3,7 @@ import { screen, comment, file, el, press, top, seen } from './page.ts';
 
 import { live, one, facts, finished, drawn, click, until, saidYes, HEAD } from './live.ts';
 import type { Answer } from './page.ts';
-export default { title: '5b/1 Reword', parameters: { ui: ['result-box', 'confirm'] } };
+export default { title: '5b/1 Edit', parameters: { ui: ['result-box', 'confirm'] } };
 
 const UI = self.PRRUI;
 const nothing = () => {};
@@ -13,11 +13,11 @@ const state = (made: object, body?: string) => () => screen('ai', file('src/cart
 const running = (words: string, action: string, noStop?: boolean) => state({ running: true, words, action, noStop, started: Date.now() - 12000 });
 const COMMIT = { hash: 'a'.repeat(40), title: 'Guard the empty cart', description: 'Return zero when the item has left the cart.', url: 'https://github.com/acme/widgets/commit/aaaaaaa' };
 
-export const Rewording = { render: running('Claude is rewording this', 'Reword') };
+export const Editing = { render: running('Claude is editing this', 'Edit') };
 export const Explaining = { render: running('Claude is explaining this', 'Explain') };
 export const Addressing = { render: running('Claude is addressing this', 'Address') };
 export const BulkRunning = { render: running('Claude is addressing this', 'Address', true) };
-export const Reworded = { render: state({ title: 'Reworded', tone: 'done', undo: true }, '`find` can return nothing when the item has left the cart. Could you check for that before reading its price?') };
+export const Edited = { render: state({ title: 'Edited', tone: 'done', undo: true }, '`find` can return nothing when the item has left the cart. Could you check for that before reading its price?') };
 export const Explanation = { render: state({ title: 'Explanation', sub: 'only visible to you', text: 'The list can be empty here, so the next line would read a price from nothing.' }) };
 export const Addressed = { render: state({ title: 'Addressed', tone: 'done', text: 'Guarded the empty cart.', commits: [COMMIT] }) };
 export const CouldNotAddress = { render: state({ title: 'Couldn\u2019t address this', tone: 'bad', error: 'Address ended without a result.', details: 'exit status 1' }) };
@@ -51,7 +51,7 @@ const stopped: Answer = (message, rows) => {
 };
 
 export const CouldNotReadComment = failing('explain', (message, rows) => (message.op === 'reply_facts' ? facts(message, rows, 'This comment was deleted on GitHub.') : undefined));
-export const CouldNotReword = failing('reword', stopped);
+export const CouldNotEdit = failing('reword', stopped);
 export const CouldNotExplain = failing('explain', stopped);
 
 // the review was submitted, or the words removed, after the page was drawn
@@ -63,8 +63,8 @@ const changed = (change: object) => {
     play: async ({ canvasElement }: Play) => { const node = await drawn(canvasElement); now = true; await self.PRR.agent.start('reword', [node]); now = false; }
   };
 };
-export const RewordNoLongerPending = changed({ pending: false });
-export const RewordCommentEmpty = changed({ body: '' });
+export const EditNoLongerPending = changed({ pending: false });
+export const EditCommentEmpty = changed({ body: '' });
 
 const AFTER = '`find` can return nothing here. Could you check for that before reading the price?';
 export const CouldNotUndo = {
@@ -72,7 +72,7 @@ export const CouldNotUndo = {
     const node = rows[0]!.node_id;
     if (message.type === 'ai.improve') return { ok: true, job: 'j1', state: 'queued' };
     if (message.type === 'ai.job') return finished([{ key: node, text: AFTER }], { [node]: { ok: true, updated: true, body: AFTER } });
-    if (message.op === 'comment_update') return { ok: false, message: 'The comment has changed on GitHub since it was reworded.' };
+    if (message.op === 'comment_update') return { ok: false, message: 'The comment has changed on GitHub since it was edited.' };
     return undefined;
   }),
   play: async ({ canvasElement }: Play) => { await starts('reword')({ canvasElement }); await click(canvasElement, '[data-act="undo-result"]'); }

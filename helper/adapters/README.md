@@ -23,11 +23,11 @@ Follow all of `~/.local/share/better-code-review/adapter-kit/INTERFACE.md`: the 
 
 ## Worked example
 
-This one has no agent behind it: **Reword** removes extra spaces, and it says it cannot do the rest. Change each job to ask your agent.
+This one has no agent behind it: **Edit** removes extra spaces, and it says it cannot do the rest. Change each job to ask your agent.
 
 ````python
 #!/usr/bin/env python3
-"""An adapter with no agent behind it: Reword tidies the spaces in a comment. It says it cannot do the other jobs."""
+"""An adapter with no agent behind it: Edit tidies the spaces in a comment. It says it cannot do the other jobs."""
 import json
 import re
 import struct

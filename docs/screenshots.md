@@ -15,7 +15,7 @@ Jump between your comments. The bar stays with you as you scroll.
 
 ### Comment statuses
 
-Each of your pending comments is marked Draft, Needs rewording or Ready.
+Each of your pending comments is marked Draft, Needs editing or Ready.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/comment-dark.png">
@@ -44,7 +44,7 @@ Copy prompt and the agent actions, beside the emoji button.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/comment-copy-prompt-dark.png">
-  <img src="images/comment-copy-prompt-light.png" width="800" alt="The agent menu open on a comment, showing Reword and a button to copy its prompt.">
+  <img src="images/comment-copy-prompt-light.png" width="800" alt="The agent menu open on a comment, showing Edit and a button to copy its prompt.">
 </picture>
 
 <picture>
@@ -134,13 +134,13 @@ Pick up the replies waiting for you.
   <img src="images/coming-back-light.png" width="800" alt="Coming back to a review">
 </picture>
 
-### Reword
+### Edit
 
 Get a clearer wording and decide whether to use it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/improve-dark.png">
-  <img src="images/improve-light.png" width="800" alt="Reword">
+  <img src="images/improve-light.png" width="800" alt="Edit">
 </picture>
 
 ### Agent review

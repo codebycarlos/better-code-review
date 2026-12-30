@@ -1,4 +1,4 @@
-// Whether the connected agent can reword, what it is called, and the marked comments to reword. content/agent.ts runs the
+// Whether the connected agent can edit, what it is called, and the marked comments to edit. content/agent.ts runs the
 // job and draws it. Nothing here writes to GitHub.
 interface PrrAiFlags { improve: boolean }
 type PrrAiTarget = string | { container?: Element; node_id?: string };

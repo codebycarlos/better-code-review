@@ -34,7 +34,7 @@ Your agent changes code only if it is running in your copy of the repository. It
 ```text
 On https://github.com/octocat/hello-world/pull/42
 
-#1 - reword, it sounds harsh
+#1 - edit, it sounds harsh
 #2 - make it shorter and add an example
 #4 - mark as ready
 ```

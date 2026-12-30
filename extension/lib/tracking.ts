@@ -29,7 +29,7 @@ declare var PRR_TRACKING: {
 };
 (function (root: typeof globalThis) {
   'use strict';
-  const WORDS = { open: 'To address', reply: 'To reply', addressed: 'Addressed', resolved: 'Resolved', draft: 'Draft', improve: 'Needs rewording', ready: 'Ready', newReply: 'New reply' };
+  const WORDS = { open: 'To address', reply: 'To reply', addressed: 'Addressed', resolved: 'Resolved', draft: 'Draft', improve: 'Needs editing', ready: 'Ready', newReply: 'New reply' };
   // these post reports, not review comments
   const BOTS = /^(github-actions|vercel|netlify|codecov|codecov-commenter|linear|sonarcloud|dependabot|renovate|changeset-bot)(\[bot\])?$/i;
 

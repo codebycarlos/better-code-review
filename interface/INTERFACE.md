@@ -12,7 +12,7 @@ This page is for the coding agent you ask to build one. People can start with [W
 | [`stop`](#stop) | Stop |
 | [`address`](#address-and-addresses), [`addresses`](#address-and-addresses) | Address |
 | [`explain`](#explain) | Explain |
-| [`improve`](#improve) | Reword |
+| [`improve`](#improve) | Edit |
 | [`reply`](#reply) | Draft reply |
 | [`check`](#check) | Check changes |
 
@@ -20,11 +20,11 @@ Every adapter does every job. Every job goes through the Better Code Review Help
 
 ## A whole adapter
 
-This one has no agent behind it: it removes extra spaces when the person presses Reword, and says it cannot do the rest.
+This one has no agent behind it: it removes extra spaces when the person presses Edit, and says it cannot do the rest.
 
 ````python
 #!/usr/bin/env python3
-"""An adapter with no agent behind it: Reword tidies the spaces in a comment. It says it cannot do the other jobs."""
+"""An adapter with no agent behind it: Edit tidies the spaces in a comment. It says it cannot do the other jobs."""
 import json
 import re
 import struct

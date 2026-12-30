@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 880" width="1280" height="880" role="img" aria-labelledby="t d">
-<title id="t">When you press Reword</title>
+<title id="t">When you press Edit</title>
 <desc id="d">Step 1: you press the button and the extension sends your comment and your request. Step 2: the Better Code Review Helper on your computer starts the agent you chose. Step 3: your agent, such as Claude, writes a clearer wording using your account. Step 4: the new wording is saved to your pending comment, and you can undo it. </desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
@@ -16,7 +16,7 @@ text{fill:#f0f6fc}.bg{fill:#0d1117}.m{fill:#9198a1}
 .ln{stroke:#9198a1}.hd{fill:#9198a1}}
 </style>
 <rect x="0" y="0" width="1280" height="880" rx="0" class="bg"/>
-<text x="640" y="70" font-size="44" class="b" text-anchor="middle">When you press “Reword”</text>
+<text x="640" y="70" font-size="44" class="b" text-anchor="middle">When you press “Edit”</text>
 <rect x="36" y="106" width="828" height="638" rx="16" class="zone"/>
 <text x="62" y="148" font-size="26" class="b m" text-anchor="start">On your computer</text>
 <rect x="62" y="172" width="336" height="262" rx="16" class="g"/>

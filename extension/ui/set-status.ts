@@ -1,9 +1,9 @@
-// The one status dropdown of a thread. Your pending comment: Draft, Needs rewording, Ready. A submitted one: To address, Addressed, and To reply on someone else's thread. Resolved ends a submitted one.
+// The one status dropdown of a thread. Your pending comment: Draft, Needs editing, Ready. A submitted one: To address, Addressed, and To reply on someone else's thread. Resolved ends a submitted one.
 // A pending one shows it only once GitHub says it is resolved, so it can be unresolved.
 // The parts only draw: every choice goes to a handler, and Resolved is disabled, with why, when it cannot be chosen.
 // build(data, on) -> { root, tag, menu }. tag is the "New reply" label that stands before root, or null. menu is missing when nothing can be chosen.
 // data: { status, submitted (or posted), resolved, canResolve, newReply, busy, reply }. reply is your pending reply in a submitted
-// conversation: its Draft, Needs rewording and Ready are a second group, and on.setReply(status) saves them. 'open' (To address) is a submitted thread with no saved status (null).
+// conversation: its Draft, Needs editing and Ready are a second group, and on.setReply(status) saves them. 'open' (To address) is a submitted thread with no saved status (null).
 // others: someone else opened the thread.
 // on.set(status) saves a private status; null is Draft on a pending comment and To address on a submitted one. on.resolve() asks for GitHub's Resolve. on.unresolve(status) asks for
 // GitHub's Unresolve, then the status to keep: null for To address, 'reply' or 'addressed'. Without on.resolve or canResolve Resolved is disabled.
@@ -23,7 +23,7 @@ interface PrrUi { setStatus: PrrSetStatus }
   const UI = (root.PRRUI = root.PRRUI || {});
   if (UI.setStatus) return;
   const { el, icon, id } = UI.kit;
-  const WORDS: Record<PrrThreadStatus, string> = { draft: 'Draft', improve: 'Needs rewording', ready: 'Ready', open: 'To address', reply: 'To reply', addressed: 'Addressed', resolved: 'Resolved' };
+  const WORDS: Record<PrrThreadStatus, string> = { draft: 'Draft', improve: 'Needs editing', ready: 'Ready', open: 'To address', reply: 'To reply', addressed: 'Addressed', resolved: 'Resolved' };
   const HINTS: Record<PrrThreadStatus, string | null> = {
     draft: null, improve: 'You want better wording', ready: 'You are happy to submit your review with it',
     open: null, reply: 'Private to you', addressed: 'Private to you', resolved: 'Everyone sees this on GitHub'

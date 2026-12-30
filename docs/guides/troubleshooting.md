@@ -9,7 +9,7 @@
 | The file button is missing from the progress bar | Install the [helper](getting-started.md#install-the-helper) |
 | There is no **Resolved** in the status menu | The comment is still pending. Use GitHub's own button, or submit your review first |
 | You chose **Resolved** and the status did not change | Use GitHub's own button on the thread |
-| The agent button only copies, or there is no **Reword** in the three dots menu | Install the [helper](getting-started.md#install-the-helper), then [connect an agent adapter](getting-started.md#connect-an-agent-adapter) |
+| The agent button only copies, or there is no **Edit** in the three dots menu | Install the [helper](getting-started.md#install-the-helper), then [connect an agent adapter](getting-started.md#connect-an-agent-adapter) |
 | This review was saved by a newer version. | [Update](getting-started.md#update) the extension |
 
 ## When you install

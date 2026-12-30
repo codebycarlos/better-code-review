@@ -97,7 +97,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
     const remove = !state.running && (state.text || state.ai) ? button('Delete draft', 'remove', () => on.remove(), null, Object.assign({}, busy)) : null;
     if (remove) remove.classList.add('prr-remove');
     const retry = state.problem ? state.problem.retry : null;
-    const improve = idle && state.canImprove ? button(retry === 'improve' ? 'Try again' : 'Reword', 'improve', () => on.improve(), null, { 'aria-disabled': off() ? 'true' : null }) : null;
+    const improve = idle && state.canImprove ? button(retry === 'improve' ? 'Try again' : 'Edit', 'improve', () => on.improve(), null, { 'aria-disabled': off() ? 'true' : null }) : null;
     if (improve) box.addEventListener('input', (event) => { UI.kit.off(improve, !!state.sending || !(event.target as HTMLTextAreaElement).value.trim()); });
     const drafting = state.ran ? 'Draft again' : 'Draft reply';
     const draftWords = (value: string) => (retry === 'draft' ? 'Try again' : drafting + (value.trim() ? '' : ''));

@@ -214,8 +214,8 @@ interface PrrUi { commentBlock: PrrCommentBlock }
       return { id, label, icon, run: run || null, disabled: off, why: off ? agent + ' is already running' : null, copy: () => on.copy(kind) };
     };
     const rows: PrrAgentRow[] = [];
-    // Reword is for your own pending comment; the rest are for a posted one, or someone else's
-    if (offered && pending) rows.push(row1('improve-comment', 'Reword', 'pencil', 'reword', data.improve ? () => on.improve() : null));
+    // Edit is for your own pending comment; the rest are for a posted one, or someone else's
+    if (offered && pending) rows.push(row1('improve-comment', 'Edit', 'pencil', 'reword', data.improve ? () => on.improve() : null));
     else if (offered) {
       rows.push(row1('explain', 'Explain', 'book', 'explain', data.canAgent && on.explain ? () => on.explain!() : null),
         row1('address', 'Address', 'check', 'address', data.canAgent && on.address ? () => on.address!() : null, !!data.addressing),

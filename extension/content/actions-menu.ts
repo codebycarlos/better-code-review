@@ -386,7 +386,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   }
 
   const needsWorkRows = (data: PrrPageData) => pendingRows(data).filter((r) => statusOf(data, r) === 'improve');
-  // every marked comment and what its status asks for: Needs rewording is reworded, To address addressed, To reply drafted.
+  // every marked comment and what its status asks for: Needs editing is edited, To address addressed, To reply drafted.
   // Draft, Ready, Addressed and Resolved are left out.
   function planned(data: PrrPageData) {
     const out: { row: PrrPageRow; action: PrrAction }[] = needsWorkRows(data).map((row) => ({ row, action: 'reword' }));
@@ -454,22 +454,22 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   function agentRows(ctx: PrrPageCtx, data: PrrPageData, agent: string): PrrAgentRow[] {
     const plan = planned(data), found = points();
     const of = (action: PrrAction) => plan.filter((one) => one.action === action).map((one) => one.row.node_id);
-    const reword = of('reword'), reply = of('draft-reply'), pointKeys: string[] = PRR.reply ? PRR.reply.openPointKeys() : [], address = of('address').length + pointKeys.length;
-    const marked = reword.length + reply.length + address;
+    const edit = of('reword'), reply = of('draft-reply'), pointKeys: string[] = PRR.reply ? PRR.reply.openPointKeys() : [], address = of('address').length + pointKeys.length;
+    const marked = edit.length + reply.length + address;
     const posted = PRR.reply ? PRR.reply.posted() : [];
-    const parts = [address && 'Address ' + address, reply.length && 'Draft reply ' + reply.length, reword.length && 'Reword ' + reword.length].filter(Boolean);
+    const parts = [address && 'Address ' + address, reply.length && 'Draft reply ' + reply.length, edit.length && 'Edit ' + edit.length].filter(Boolean);
     const flags: { draft?: boolean; check?: boolean } = PRR.reply ? PRR.reply.flags() : {};
     // the agent cannot yet address: with anything to address, the row gives the one prompt instead of running part of it
     const addressable = !address || (!!PRR.agent && !!flags.check && !PRR.agent.addressing());
     const toAddress = of('address').concat(pointKeys);
     // while a bulk run is on, or an Address run it would need, neither row runs
     const taken = !!agent && (bulking || (!!address && !!PRR.agent?.addressing()));
-    const runs = addressable && marked && (!reword.length || (PRR.ai && PRR.ai.flags().improve)) && (!reply.length || flags.draft);
+    const runs = addressable && marked && (!edit.length || (PRR.ai && PRR.ai.flags().improve)) && (!reply.length || flags.draft);
     return [
       { id: 'marked', label: 'Marked comments', count: data.partial ? null : marked, sub: marked ? parts.join(' \u00b7 ') : 'Nothing is marked for action.',
         tip: 'Address comments', disabled: !marked || taken, why: taken ? agent + ' is already running' : null, copyOff: !marked,
-        run: runs ? () => bulk(agent + ' is working on the marked comments', reword.concat(reply, toAddress), (node) => !!PRR.agent?.busy(node), (node) => PRR.agent.stop(node),
-          () => Promise.all([reword.length ? PRR.ai.improveAll() : null, reply.length ? PRR.reply.draftAll(reply) : null, toAddress.length ? PRR.agent.address(toAddress) : null]),
+        run: runs ? () => bulk(agent + ' is working on the marked comments', edit.concat(reply, toAddress), (node) => !!PRR.agent?.busy(node), (node) => PRR.agent.stop(node),
+          () => Promise.all([edit.length ? PRR.ai.improveAll() : null, reply.length ? PRR.reply.draftAll(reply) : null, toAddress.length ? PRR.agent.address(toAddress) : null]),
           (node) => !!PRR.agent?.failed(node)) : null,
         copy: () => PRR.block.copyMarked(ctx, planned, found) },
       { id: 'check', label: 'Check changes', count: data.partial ? null : posted.length, sub: posted.length ? 'All posted comments' : 'No posted comments to check.',

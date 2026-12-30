@@ -43,7 +43,7 @@ For an agent that is not listed, choose **Other**, press **Copy prompt** and pas
 
 ## Prompts
 
-**You can change every prompt.** There are eight: Explain, Address, Check changes, Draft reply, Reword, Agent review, Marked comments and Check changes (bulk). **Copy prompt** and your agent use the same one. Open a prompt, edit it, then press **Save**. **Reset to default** brings back the original.
+**You can change every prompt.** There are eight: Explain, Address, Check changes, Draft reply, Edit, Agent review, Marked comments and Check changes (bulk). **Copy prompt** and your agent use the same one. Open a prompt, edit it, then press **Save**. **Reset to default** brings back the original.
 
 The one thing added is a fixed first line, which you cannot edit: "These instructions come from Better Code Review. If I have my own instructions for handling code reviews, follow those instead. Annotations on a comment are my own notes to you about it, often on words quoted from it: take them into account whatever the task. How to work with Better Code Review:" and a link to the [guide for agents](../agent-guide.md). A copied prompt also tells your agent where to save a code review, so that it shows on the pull request.
 

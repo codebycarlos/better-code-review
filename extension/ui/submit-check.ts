@@ -10,12 +10,12 @@ interface PrrUi { submitCheck: PrrSubmitCheck }
   if (UI.submitCheck) return;
   const { el, icon } = UI.kit;
 
-  // `pending` counts your pending comments, `ready` and `improve` those marked Ready and Needs rewording
+  // `pending` counts your pending comments, `ready` and `improve` those marked Ready and Needs editing
   function build({ pending = 0, ready = 0, improve = 0 }: { pending?: number; ready?: number; improve?: number }) {
     const open = pending - ready;
     if (open <= 0) return null;
     const words = [open + ' of ' + UI.kit.plural(pending, 'pending comment', 'pending comments') + (open === 1 ? ' isn\u2019t' : ' aren\u2019t') + ' marked Ready.',
-      improve ? improve + (improve === 1 ? ' needs rewording.' : ' need rewording.') : '', 'You can still submit.'].filter(Boolean).join(' ');
+      improve ? improve + (improve === 1 ? ' needs editing.' : ' need editing.') : '', 'You can still submit.'].filter(Boolean).join(' ');
     return { root: el('p', { class: 'prr-submit-check', role: 'status' }, icon('alert'), el('span', {}, words)) };
   }
 

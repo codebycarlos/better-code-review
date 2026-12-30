@@ -119,7 +119,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   const drawn: (() => void)[] = [];
 
   interface State { status: string | null; body: string; under: HTMLElement; cancel?: () => void }
-  interface Show { place?: string; submitted?: boolean; number?: number; convention?: { title: string; text: string }; changed?: () => void; reworded?: () => void; addressed?: () => void }
+  interface Show { place?: string; submitted?: boolean; number?: number; convention?: { title: string; text: string }; changed?: () => void; edited?: () => void; addressed?: () => void }
   const fresh = (body = BODY, status: string | null = null): State => ({ status, body, under: el('div', { class: 'tour-under' }) });
   const put = (state: State, node: Node) => state.under.replaceChildren(shadowed('tour-block', node as HTMLElement));
   const commit = () => ({ hash: '9f3c2ab', title: 'Return early when the item has gone', url: 'https://github.com/acme/widgets/commit/9f3c2ab' });
@@ -148,12 +148,12 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
         : { kind: 'pending', status: state.status, ownPullRequest: false, improve: true }), agent: AGENT, place, number: show.number, aiReview: !!show.convention, convention: show.convention } as unknown as PrrCommentData;
       const set = (value: string | null) => { state.status = value; draw('[data-act="status"]'); changed(); };
       const words_ = words(state.body);
-      const reword = () => work(scene, state, 'Reword', 'rewording this', () => {
+      const edit = () => work(scene, state, 'Edit', 'editing this', () => {
         const was = state.body;
         state.body = REWORDED;
         draw();
-        put(state, UI.resultBox.box({ tone: 'done', title: 'Reworded', undo: true }, { undo: () => { state.body = was; draw(); state.under.replaceChildren(); } }));
-        show.reworded?.();
+        put(state, UI.resultBox.box({ tone: 'done', title: 'Edited', undo: true }, { undo: () => { state.body = was; draw(); state.under.replaceChildren(); } }));
+        show.edited?.();
       });
       const address = () => work(scene, state, 'Address', 'addressing this', () => {
         state.status = 'addressed';
@@ -164,7 +164,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       }, 2000);
       const on = {
         copy, set, unresolve: set, resolve: () => { set('resolved'); scene.say('On GitHub this resolves the conversation for everyone.'); },
-        improve: reword, address,
+        improve: edit, address,
         explain: () => work(scene, state, 'Explain', 'explaining this', () => put(state, UI.resultBox.box({ tone: 'info', title: 'Explanation', sub: 'only visible to you', text: '`find` gives back `undefined` for an item that has gone, so `item.price` throws. An early `return` avoids it.' }, { dismiss: () => state.under.replaceChildren() }))),
         check: () => work(scene, state, 'Check changes', 'checking what changed', () => put(state, UI.resultBox.box({ tone: 'info', title: AGENT + ' check', verdict: 'Looks addressed.', text: 'The new line returns early.', small: 'Checked commit', commits: [commit()] }, { dismiss: () => state.under.replaceChildren() }))),
         draft: () => work(scene, state, 'Draft reply', 'drafting a reply', () => draftReply(scene, state, 'Good catch. I now return early when the item has gone.'))
@@ -191,8 +191,8 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
 
   const fileLines = (at: number) => [el('p', { class: 'tour-file' }, 'src/cart/total.ts'), diffLine(...LINES[at], true)];
 
-  function reword(scene: PrrTourScene) {
-    const made = comment(scene, fresh(), { number: 1, convention: CONVENTIONS[0], reworded: scene.done });
+  function edit(scene: PrrTourScene) {
+    const made = comment(scene, fresh(), { number: 1, convention: CONVENTIONS[0], edited: scene.done });
     page(scene, 'Files changed', ...fileLines(0), made.node);
     scene.point(() => agentRow('improve-comment'));
   }
@@ -335,9 +335,9 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       draw: reviewer
     },
     {
-      title: 'Make it sound right', body: 'Ask your agent to reword a pending comment. Undo if you liked yours better.',
-      turn: 'Press the **sparkle button**, then **Reword**.', done: 'Reworded, and still yours to edit.', uses: ['commentBlock.footer', 'resultBox.box'],
-      draw: reword
+      title: 'Make it sound right', body: 'Ask your agent to edit a pending comment. Undo if you liked yours better.',
+      turn: 'Press the **sparkle button**, then **Edit**.', done: 'Edited, and still yours to edit.', uses: ['commentBlock.footer', 'resultBox.box'],
+      draw: edit
     },
     {
       title: 'Fill the progress bar', body: 'Mark each comment Ready as you go. The arrows take you to the next.',

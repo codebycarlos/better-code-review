@@ -7,7 +7,7 @@
 
 | Feature | Without the helper | With the helper | Uses your agent |
 |---|---|---|---|
-| Mark pending comments Draft, Needs rewording or Ready | Yes | Yes | No |
+| Mark pending comments Draft, Needs editing or Ready | Yes | Yes | No |
 | Annotations on any comment | Yes | Yes | No |
 | The agent you work in rewrites a pending comment | No | Yes | An agent |
 | Step through your pending comments | When the page shows them all | Yes | No |
@@ -15,8 +15,8 @@
 | Finish your review | Yes | Yes | No |
 | Warning if comments aren't Ready | Yes | Yes | No |
 | View changes since your review or a comment | Yes | Yes | No |
-| Copy prompt to address or reword pending comments | Those on the open page | All | No |
-| Reword, one or all marked | No | Yes | Yes |
+| Copy prompt to address or edit pending comments | Those on the open page | All | No |
+| Edit, one or all marked | No | Yes | Yes |
 | Check changes, one or all | No | Yes | Yes |
 | Run or re-run agent review | No | Yes | Yes |
 | Review new commits | No | Yes | Yes |
