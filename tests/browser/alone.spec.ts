@@ -53,15 +53,16 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   for (let n = 0; n < 3; n++) await pencil.click();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await field.waitFor({ state: 'detached' });
-  // and what was typed is saved once, however often Annotate is pressed
+  // Annotate on an open box saves nothing: the typing stays, and Cancel throws it away
   await pencil.click();
   await field.fill('Say it last');
   for (let n = 0; n < 2; n++) await pencil.click();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await pencil.click();
   assert.equal(await field.inputValue(), 'Say it last');
-  await field.fill('Say what to do first');
-  await field.press('Enter');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await field.waitFor({ state: 'detached' });
+  await pencil.click();
+  assert.equal(await field.inputValue(), 'Say what to do first');
+  await field.press('Escape');
   await copy.click();
   await page.locator('.prr-agent:popover-open .prr-agent-copy, .prr-agent-none:popover-open .prr-agent-run').first().click();
   await page.waitForTimeout(300);

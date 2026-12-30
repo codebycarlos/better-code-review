@@ -315,7 +315,8 @@ interface PrrUi { annotate: PrrAnnotate }
 
     // a new annotation on start..end of the text, taking in any it touches; with no range, on all of it, in place of every other
     async function annotate(range?: [number, number]) {
-      // what is being typed is saved first, so that it is taken in too
+      // with a box already open, Annotate only goes back to it: nothing is saved
+      if (open?.about) { open.focus!(); return; }
       if (open && (await open.done(true, true)) === false) return;
       if (!body) return;
       const text = body.textContent || '', { list } = parse(value);
