@@ -162,6 +162,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   }
 
   // where the helper is and what it keeps, from its hello
+  let folder = '';   // the reviews folder as last heard. A field that differs from it has been typed in
   function helperCard(hello: OptHello | null) {
     $('helper-card').hidden = !hello;
     kept = hello;
@@ -170,7 +171,8 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     $('card-version').textContent = hello.host_version || 'Unknown';
     $('card-install').textContent = hello.install_folder || 'Unknown';
     $('card-log').textContent = hello.log_file || 'Unknown';
-    if (document.activeElement !== $('reviews-folder')) $('reviews-folder').value = hello.reviews_folder || '';
+    if ($('reviews-folder').value === folder) $('reviews-folder').value = hello.reviews_folder || '';
+    folder = hello.reviews_folder || '';
   }
   async function openLogs() {
     const reply = await callHost('open_logs', {});
@@ -180,7 +182,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   async function setReviewsFolder(folder: string | null) {
     const reply = await callHost('set_reviews_folder', { folder });
     if (!reply.saved) { say('card-note', reply.message || 'Could not save the reviews folder.', 'error'); return; }
-    $('reviews-folder').value = reply.reviews_folder || '';
+    folder = $('reviews-folder').value = reply.reviews_folder || '';
     if (kept) kept.reviews_folder = reply.reviews_folder;
     $('delete-words').textContent = deletes();
     say('card-note', 'Saved. Nothing already there was moved.');
@@ -316,16 +318,18 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     try { granted = await chrome.permissions.request({ permissions: ['nativeMessaging'] }); } catch (e) { /* refused */ }
     if (!granted) { say('helper-status', 'Chrome did not allow it.'); return; }
     await afterAllowed();
-  }
-
-  async function afterAllowed() {
-    // Chrome may give an open page the new permission only once it is loaded again
-    if (!chrome.runtime.sendNativeMessage) { say('helper-status', 'Allowed. Reload this page to see the helper.'); $('helper-status').hidden = false; return; }
-    await helper(true);
+    // the button that was pressed is gone, so the focus goes to what came of it
     if ($('helper-allow').hidden) $($('helper-status').hidden ? 'h-helper' : 'helper-status').focus();
   }
 
-  const unsaved = () => Boolean(saved) && (PROMPT_LIST.unsaved() || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link);
+  // quiet and without moving the focus: connecting an adapter comes through here too, from further down the page
+  async function afterAllowed() {
+    // Chrome may give an open page the new permission only once it is loaded again
+    if (!chrome.runtime.sendNativeMessage) { say('helper-status', 'Allowed. Reload this page to see the helper.'); $('helper-status').hidden = false; return; }
+    await lookForHelper(true);
+  }
+
+  const unsaved = () => Boolean(saved) && (PROMPT_LIST.unsaved() || $('editor').value !== chosen(saved.editor) || $('link').value.trim() !== saved.link || $('reviews-folder').value.trim() !== folder);
 
   const chosen = (editor: string) => (EDITOR.EDITORS[editor as PrrEditorKey] ? editor : '');
   const linkRow = () => { $('link-row').hidden = $('editor-save').hidden = $('editor').value !== 'custom'; };
@@ -362,7 +366,14 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       run: async () => {
         // the helper goes first: if it refuses, nothing is deleted
         let left = '';
-        if (status) {
+        const hello = await callHost('hello', {});
+        // a helper that is there but cannot be asked keeps its data, so nothing is called deleted
+        if (hello.state !== 'host-missing') {
+          if (!hello.ok || !kept) {
+            await lookForHelper(true);
+            banner('Nothing was deleted. The helper could not be asked to delete its data. Check Helper, then try again.', 'error', 'data');
+            return;
+          }
           const reply = await callHost('delete_data', {});
           if (!reply.deleted) { banner(reply.message || 'The helper could not delete its data. Try again.', 'error', 'data'); return; }
           left = reply.message || '';
