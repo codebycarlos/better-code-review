@@ -9,10 +9,9 @@ import subprocess
 import sys
 import time
 import uuid
-from pathlib import Path
 
 import pulls
-from common import DATA, ROOT, Failure, config, now, read_json, write_json
+from common import DATA, ROOT, now, read_json, write_json
 
 FOLDER = DATA / "reviews"
 GRACE = 10
@@ -175,7 +174,3 @@ def stop(given):
 
 def running_any():
     return any((read_json(p) or {}).get("state") == "running" and alive(p.stem) for p in FOLDER.glob("*.json"))
-
-
-def limit_seconds():
-    return float(config()["review_minutes"]) * 60

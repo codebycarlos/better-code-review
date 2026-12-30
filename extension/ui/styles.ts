@@ -175,8 +175,6 @@ ${MD}
 .prr-ai .prr-note-head { flex-wrap: nowrap; }
 .prr-check .prr-note-head { flex-wrap: nowrap; align-items: flex-start; }
 .prr-check .prr-note-head > :first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.prr-clip { max-height: 240px; overflow: hidden; }
-.prr-fresh .prr-note-head { align-self: stretch; justify-content: space-between; }
 .prr-line:has(label) { align-items: flex-end; }
 .prr-line label { display: flex; flex-direction: column; gap: var(--base-size-4, 4px); flex: 1; min-width: 0; font-weight: 600; }
 .prr-line label > input { flex: none; width: 100%; box-sizing: border-box; font-weight: 400; }
@@ -209,10 +207,8 @@ button[data-prr-quiet]:focus-visible { outline: none; }
 .prr-spinner { flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 2px solid var(--borderColor-default, #d1d9e0); border-top-color: var(--fgColor-muted, #59636e); border-radius: 50%; animation: prr-spin 0.8s linear infinite; }
 @keyframes prr-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .prr-spinner { animation: none; } }
-.prr-fresh { display: flex; flex-direction: column; align-items: flex-start; gap: var(--base-size-4, 4px); }
 .prr-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
 .prr-answer.prr-md { white-space: normal; }
-.prr-fresh > .prr-md { align-self: stretch; min-width: 0; }
 .prr-answer pre { contain: inline-size; }
 .prr-answer pre code { padding: 0; background: none; }
 .prr-answer code, .prr-reply p code, .prr-check code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: var(--base-size-2, 2px) var(--base-size-4, 4px); border-radius: var(--borderRadius-medium, 6px); background: var(--bgColor-neutral-muted, #818b981f); }

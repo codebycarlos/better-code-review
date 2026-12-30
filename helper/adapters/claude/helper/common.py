@@ -7,7 +7,6 @@ import shutil
 import signal
 import subprocess
 import tempfile
-import time
 from pathlib import Path
 
 # Copying this folder to make your own? Change this one word.
@@ -16,7 +15,6 @@ NAME = "Claude"
 VERSION = "0.2.0"
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.path.expanduser("~/.local/share/better-code-review/claude"))
-DEFAULTS = {"review_minutes": 45}
 FOLDERS = ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin")
 PR_URL = re.compile(r"^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)/pull/([1-9][0-9]*)$")
 
@@ -41,10 +39,6 @@ def write_json(path, value):
     with os.fdopen(handle, "w", encoding="utf-8") as out:
         json.dump(value, out)
     os.replace(temp, path)
-
-
-def config():
-    return dict(DEFAULTS, **(read_json(DATA / "config.json") or {}))
 
 
 def now():
@@ -96,17 +90,15 @@ def kill_children():
                 pass
 
 
-def claude_args(tools, settings, schema=None):
-    """For the short text jobs. Your own settings choose the model. No tools, MCP servers or hooks are loaded."""
-    args = [find("claude"), "-p", "--strict-mcp-config", "--tools", tools, "--disallowedTools", "mcp__*",
-            "--permission-mode", "dontAsk", "--no-session-persistence", "--output-format", "stream-json", "--verbose",
-            "--settings", json.dumps(settings)]
-    if schema:
-        args += ["--json-schema", json.dumps(schema)]
-    return args
+def ask(prompt, schema, extra=(), group=True):
+    """One run of Claude, set up as you set it up, answering in the schema."""
+    DATA.mkdir(parents=True, exist_ok=True)
+    args = [find("claude"), "-p", "--no-session-persistence", "--output-format", "stream-json", "--verbose",
+            "--json-schema", json.dumps(schema), *extra]
+    return structured(*run_claude(args, prompt, str(DATA), group))
 
 
-def run_claude(args, prompt, cwd, timeout, group=True):
+def run_claude(args, prompt, cwd, group=True):
     """Returns (result event, standard error). The event may be empty."""
     env = dict(os.environ, PATH=search_path())
     try:
@@ -115,15 +107,7 @@ def run_claude(args, prompt, cwd, timeout, group=True):
     except OSError:
         raise Failure("Claude could not be started. Install the helper again.", "setup")
     RUNNING.append(child)
-    try:
-        out, err = child.communicate(prompt, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        if group:
-            kill_children()
-        else:
-            child.kill()
-        child.communicate()
-        raise Failure("Claude took too long. Try again with fewer comments.")
+    out, err = child.communicate(prompt)
     result = {}
     for line in out.split("\n"):
         try:

@@ -40,7 +40,7 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   // a new pending thread's buttons are in its one row
   const first = page.locator('.prr-block').filter({ has: page.getByRole('button', { name: /^Status:/ }) }).first();
   const copy = page.locator(".prr-pops").getByRole("button", { name: /^Copy prompt/ }).first();
-  // Cmd+A on your comment selects all of it, as the pencil does: the annotation is saved, sets Needs rewording and goes with the prompt
+  // Cmd+A on your comment selects all of it, as the pencil does: the annotation is saved and goes with the prompt
   const text = page.getByRole('group', { name: /Your comment/ }).first();
   await text.focus();
   await page.keyboard.press('ControlOrMeta+a');
@@ -48,12 +48,11 @@ test('with no helper: it draws, a status stays after a reload, Copy prompt works
   await field.fill('Say what to do first');
   await field.press('Enter');
   await page.getByRole('button', { name: /^First comment[^]*Then stop\. Annotation: Say what to do first/ }).waitFor();
-  await first.getByRole('button', { name: /Status: Needs rewording/ }).waitFor();
   await copy.click();
   await page.getByRole('menuitem', { name: 'Prompt to address this comment' }).first().click();
   await page.waitForTimeout(300);
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /- "First comment.*Then stop\.": Say what to do first/);
-  await first.getByRole('button', { name: /Status: Needs rewording/ }).click();
+  await first.getByRole('button', { name: /^Status:/ }).click();
   await first.locator('[role^=menuitem]', { hasText: 'Ready' }).last().click();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await first.getByRole('button', { name: /^Status: Ready/ }).waitFor();

@@ -10,7 +10,6 @@
 | There is no **Resolved** in the status menu | The comment is still pending. Use GitHub's own button, or submit your review first |
 | You chose **Resolved** and the status did not change | Use GitHub's own button on the thread |
 | There is no **Improve with AI**, **Draft reply with AI** or **Check changes with AI** | Install the [helper](getting-started.md#install-the-helper), then connect an AI adapter under **Your AI adapter** in Preferences |
-| One AI button is missing | Its switch may be off. See [AI features](settings.md#ai-features) |
 | This review was saved by a newer version. | [Update](getting-started.md#update) the extension |
 
 ## When you install
@@ -19,7 +18,6 @@
 |---|---|
 | "An AI review is running. Wait for it to finish, or stop it." | Press **Stop** on the AI review row, or wait. Then run `./install` again |
 | The install command ends with a 404 error | Your version has no release yet. [Install the helper from the code](getting-started.md#install-the-helper) |
-| The new version does not work for you | Run `./install --rollback`, then press **Reload** on `chrome://extensions` |
 
 ## The helper and AI adapter (optional)
 
@@ -42,14 +40,6 @@ For messages on the AI review row, see [When something goes wrong](ai-review.md#
 | Your review was submitted at the same moment, so this edit is public. | Check the comment on GitHub |
 
 For reply messages, see [Replying](replying.md#messages-when-you-reply).
-
-## A saved review file
-
-If a [review file](../reviewer-contract.md) you saved does not appear, check it from the top of this repo:
-
-```sh
-python3 format/check_review.py ~/.local/share/ai-pr-review/reviews/my-review.json
-```
 
 ## Still stuck?
 

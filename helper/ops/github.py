@@ -36,21 +36,29 @@ def allowed(msg, op):
         raise HostError("not-allowed", "%s is not open to this caller." % op)
 
 
-def gh(args):
-    """The text gh prints, or raises RuntimeError with one line saying why not."""
+def run(args, stdin=None, timeout=TIMEOUT):
+    """(stdout, first line of stderr, exit code). Raises RuntimeError when gh cannot start or does not answer."""
     path = pull.search_path()
     exe = shutil.which("gh", path=path)
     if not exe:
         raise RuntimeError("gh is not installed")
     try:
-        done = subprocess.run([exe] + args, capture_output=True, timeout=TIMEOUT, env=dict(os.environ, PATH=path))
+        done = subprocess.run([exe] + args, input=None if stdin is None else stdin.encode("utf-8"),
+                              stdin=subprocess.DEVNULL if stdin is None else None, capture_output=True, timeout=timeout,
+                              env=dict(os.environ, PATH=path))
     except (OSError, subprocess.SubprocessError) as err:
         raise RuntimeError("gh did not answer: %s" % type(err).__name__)
-    if done.returncode != 0:
-        line = (done.stderr.decode("utf-8", "replace").strip().splitlines() or ["gh failed"])[0]
-        raise RuntimeError(line[:160])
+    line = (done.stderr.decode("utf-8", "replace").strip().splitlines() or [""])[0]
     # not text mode: that reads a lone CR as a new line, which would hide code in a diff
-    return done.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
+    return done.stdout.decode("utf-8", "replace").replace("\r\n", "\n"), line[:200], done.returncode
+
+
+def gh(args, stdin=None, timeout=TIMEOUT):
+    """The text gh prints, or raises RuntimeError with one line saying why not."""
+    out, line, code = run(args, stdin, timeout)
+    if code != 0:
+        raise RuntimeError(line or "gh failed")
+    return out
 
 
 def clean_login(value):

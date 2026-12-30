@@ -138,12 +138,12 @@ interface PrrUi { commentBlock: PrrCommentBlock }
   function footer(data: PrrCommentData, on: PrrCommentOn) {
     const pending = data.kind === 'pending', waiting = data.kind === 'waiting';
     const tracked = !pending && !!(data.posted || data.submitted);
-    if (!pending && !waiting && !tracked) return null;
+    if (!pending && !waiting && !tracked && !data.draft) return null;
     // a resolved thread keeps only its status
     if (tracked && data.resolved) data = { ...data, improve: null, check: null, shut: null, draft: null };
     // your own pull request: a conversation where you spoke last still has code to change
     const mine = !!data.ownPullRequest && data.kind === 'posted' && !!(data.submitted || (data.posted && data.aiReview));
-    const copy = (pending || waiting || mine) && !(tracked && data.resolved) ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine, marked: pending && data.status === 'improve' }, on) : null;
+    const copy = (pending || waiting || mine) && !(tracked && data.resolved) ? UI.copyPrompt.forComment({ yours: pending || mine, ownPullRequest: data.ownPullRequest, ai: data.aiReview, posted: mine }, on) : null;
     const ask = (label: string, name: string, run: () => unknown) => {
       const button = UI.kit.button(label, { 'data-act': name }, 'small');
       button.addEventListener('click', () => { if (button.getAttribute('aria-disabled') !== 'true') run(); });
@@ -155,7 +155,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     // what AI can do with this comment, behind the one button
     const ai: PrrMenuItem[] = [];
     if (data.improve) ai.push({ label: data.improveName || 'Improve with AI', short: 'Improve', icon: 'sparkle', act: 'improve-comment', disabled: !!data.improveBusy, onSelect: () => on.improve() });
-    if (waiting && data.draft) ai.push({ label: data.saved ? 'Show reply draft' : 'Draft reply with AI', short: data.saved ? 'Show draft' : 'Draft reply', icon: 'comment', act: 'draft', onSelect: () => on.draft() });
+    if (data.draft) ai.push({ label: data.saved ? 'Show reply draft' : 'Draft reply with AI', short: data.saved ? 'Show draft' : 'Draft reply', icon: 'comment', act: 'draft', onSelect: () => on.draft() });
     if (data.check) ai.push({ label: 'Check changes with AI', short: 'Check changes', icon: 'code-review', act: 'check', onSelect: () => on.check() });
     const actions = ai.length ? UI.menu.build({ kind: 'bar', icon: 'sparkle', name: 'AI actions', groups: [{ items: ai }] }) : null;
     // where the focus goes back to after what an item opened is closed

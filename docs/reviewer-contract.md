@@ -30,13 +30,7 @@ Save this as `~/.local/share/ai-pr-review/reviews/acme-app-12-a.json`:
 
 Open that pull request. Under Reviewers, the AI review row says Reviewed commit 4f1c2ab. Everything else on this page is optional.
 
-Check a file before you use it. This prints what is wrong and where, with the code the extension loads files with:
-
-```
-python3 format/check_review.py my-review.json
-```
-
-`format/review.schema.json` is a JSON Schema for your editor or tests. Only the command sees an id used twice, a reference to something missing, or lines in the wrong order.
+`format/review.schema.json` is a JSON Schema for your editor or tests.
 
 ## Where files go
 
@@ -76,7 +70,7 @@ It looks when a pull request page opens and when the user comes back to its tab.
 
 An **id** has 1 to 120 characters: letters, digits and `. _ : / # @ + -`. It cannot start or end with `-`, or hold two in a row.
 
-If one of these fields is missing or wrong, the extension leaves out the whole file. It names the file and the reason on the pull request that `pr` gives, and the other reviews still show. For a file with no readable `pr`, only the check command says so.
+If one of these fields is missing or wrong, the extension leaves out the whole file. It names the file and the reason on the pull request that `pr` gives, and the other reviews still show.
 
 ## A finding
 
@@ -183,8 +177,8 @@ Accepted, not shown.
 
 - **Text is plain.** Only `body`, `summary` and the `text` of a convention in `list` are Markdown. The extension never draws HTML.
 - **Treat everything as public.** Leave out keys, tokens and paths on your computer.
-- **Too long.** Cut at the limit. The check command calls it a mistake.
-- **Unknown field.** Ignored. The check command warns.
+- **Too long.** Cut at the limit.
+- **Unknown field.** Ignored.
 - **Unknown word**, such as another `state`. A mistake.
 - **Nothing to say.** Leave the field out. `null` and empty text are mistakes.
 - **Paths** use `/` and do not start with it.
@@ -254,4 +248,4 @@ If you changed the text when you added it, save the new text in `body`.
 
 ## Examples
 
-`format/examples/valid/` has the smallest review, a running one, one with everything, one with no conventions set up and one with a list of conventions. `format/examples/invalid/` has nine common mistakes, and `expected.json` says what the check command prints for each.
+`format/examples/valid/` has the smallest review, a running one, one with everything, one with no conventions set up and one with a list of conventions. `format/examples/invalid/` has nine common mistakes, and `expected.json` says what is wrong with each.

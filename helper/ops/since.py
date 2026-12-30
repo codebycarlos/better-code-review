@@ -2,7 +2,7 @@
 
 A comment's line is followed through each later commit of the pull request, so `touches` says whether a commit changed that
 line ("line"), only its file ("file") or neither (""). Commits come from GitHub, one call for each. After a force
-push the old positions may be gone: then `changed` is None.
+push the old positions may be gone.
 """
 import base64
 import json
@@ -14,7 +14,6 @@ from ops import pull
 
 CALLERS = {name: ("github", "extension") for name in ("reply_facts", "since_check")}
 FACTS_MAX = 10
-CHECK_MAX = 100
 COMMITS_MAX = 30
 LISTED_MAX = 250                 # GitHub lists no more commits of a pull request than this
 NEAR = 3
@@ -47,11 +46,11 @@ def allowed(msg, op):
 def ids_of(msg, most, least=1):
     ids = msg.get("comment_ids")
     listed = ids if isinstance(ids, list) else []
-    fits = least <= len(listed) <= most if isinstance(ids, list) else False
+    fits = isinstance(ids, list) and least <= len(listed) <= (most or len(listed))
     numbers = all(type(i) is int for i in listed)
     valid = fits if numbers else False
     if not valid:
-        raise HostError("bad-message", "comment_ids must be %d to %d comment numbers" % (least, most))
+        raise HostError("bad-message", "comment_ids must be %s comment numbers" % ("%d to %d" % (least, most) if most else "a list of"))
     return ids
 
 
@@ -215,8 +214,7 @@ def follow(source, commits, comment, head):
     by_line = not any((whole, old_side))
     if by_line:
         lines = (min(comment.get("original_start_line") or end_line, end_line), end_line)
-    certain = not any((rewritten, cut))
-    out, spent, name, in_file, in_line = [], 0, path, False, False
+    out, spent, name = [], 0, path
     for commit in since[:COMMITS_MAX]:
         merge = len(commit.get("parents") or []) > 1
         row = {"sha": commit["sha"], "message": str(commit.get("message") or "")[:500], "author": commit.get("author") or "",
@@ -224,43 +222,33 @@ def follow(source, commits, comment, head):
         out.append(row)
         found = source.file(commit, name) if name else {}
         if found is None:
-            certain, lines = False, None
+            lines = None
             continue
         if not found:
             continue
-        in_file = True
         row["touches"], row["path"], name = "file", found["path"], found["path"]
         if found["status"] == "D":
             if lines:
-                row["touches"], in_line, lines = "line", True, None
+                row["touches"], lines = "line", None
             name = ""
             continue
         patch = found.get("patch")
         if patch is None:
-            certain, lines = False, None
+            lines = None
             continue
         blocks = blocks_of(patch)
         at = None if rewritten else lines
         if at:
             if touched(blocks, *at):
                 row["touches"] = "line"
-            in_line = any((in_line, touched(blocks, *at, margin=NEAR)))
             lines = moved(blocks, *at)
             row["start"], row["end"] = lines
         text = excerpt(patch, *(at or (None, None)))
         if spent + len(text) <= DIFFS_MAX:
             row["diff"], spent = text, spent + len(text)
-    changed = None
     if rewritten:
         lines = None
-    else:
-        seen = in_line if by_line else in_file
-        unread_side = old_side if in_file else False
-        if seen:
-            changed = None if unread_side else True
-        elif certain:
-            changed = False
-    return {"commits": out, "changed": changed, "history_changed": rewritten, "made_at": made_at, "path_now": name, "lines": lines,
+    return {"commits": out, "history_changed": rewritten, "made_at": made_at, "path_now": name, "lines": lines,
             "file_comment": whole, "old": old_side, "cut": cut}
 
 
@@ -370,7 +358,7 @@ def is_review_of(review, viewer, comments):
 
 def since_check(msg):
     allowed(msg, "since_check")
-    owner, repo, pr, ids, commits, comments, head, source = read_pull(msg, CHECK_MAX, 0)
+    owner, repo, pr, ids, commits, comments, head, source = read_pull(msg, None, 0)
     try:
         viewer = gc.read_viewer()
         reviews = gc.rows("repos/%s/%s/pulls/%d/reviews" % (owner, repo, pr), REVIEWS)
@@ -394,7 +382,7 @@ def since_check(msg):
             continue
         found = follow(source, commits, root, head)
         later = [c for c in thread if c["id"] > wanted]
-        answers[str(wanted)] = {"changed": found["changed"], "history_changed": found["history_changed"],
+        answers[str(wanted)] = {"history_changed": found["history_changed"],
                                 "made_at": root.get("original_commit_id") or "", "newer_commits": len(found["commits"]),
                                 "newer_reply": any(c.get("user") != viewer for c in later)}
     return {"head": head, "review": out_review, "force_pushed": pushed, "new_commits": new, "comments": answers}

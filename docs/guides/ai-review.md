@@ -26,8 +26,6 @@ Under **Reviewers** on the pull request, press **Run AI review**, then confirm. 
 
 After the author pushes again, you can [review only the new commits](coming-back.md#review-only-the-new-commits).
 
-A review stops after 45 minutes.
-
 ## Follow the progress
 
 <picture>

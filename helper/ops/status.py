@@ -6,7 +6,6 @@ import time
 from ops import HostError, pull, read_report, review_path, review_store
 
 CALLERS = {"review_status": ("github", "extension")}
-QUIET_DEAD_SECONDS = 2 * 60 * 60
 
 
 def seconds(stamp):
@@ -61,10 +60,7 @@ def run_state(rows):
     if newest:
         name = rows[0]["id"]
         if newest.get("state") == "running":
-            if quiet(name) > QUIET_DEAD_SECONDS:
-                last = ended("failed", "The AI review ended without saying why", at=newest["created_at"])
-            else:
-                running = running_reply(newest["created_at"], newest, name)
+            running = running_reply(newest["created_at"], newest, name)
         elif newest.get("state") == "stopped":
             last = ended("stopped", "Stopped", newest.get("message", ""), at=newest["created_at"])
         elif newest.get("state") == "failed":

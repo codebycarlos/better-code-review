@@ -347,8 +347,9 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
           const key = review ? JSON.stringify([review.id, reply.comments]) : '';
           if (key !== state.pendingFor) {
             if (!review || state.pendingFor.split(',')[0] !== key.split(',')[0]) { state.pending = { count: null, unavailable: '' }; state.copied = ''; }
+            const first = !state.pendingFor;   // the cards are reading it too
             state.pendingFor = key;
-            readPending();
+            readPending(!first);
           }
         } else if (++state.misses >= 3 || !state.status || /extension was reloaded/i.test(reply.detail || '')) state.status = reply;   // one failed check says nothing about a run
         render();
@@ -395,13 +396,13 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       tick(true);
     }
 
-    // Every comment in the pending review now, read from GitHub without the helper's 20-second keep.
-    async function readPending() {
+    // Every comment in the pending review now, read from GitHub. Only the first read of a page may use a kept answer.
+    async function readPending(fresh = true) {
       const review = state.status ? state.status.review : null;
       if (!review) return;
       const mine = ++state.asked;
       state.reading = true;
-      const reply = await ctx.call('pending_comments', Object.assign(target(), { review_id: review.id, fresh: true }));
+      const reply = await ctx.call('pending_comments', Object.assign(target(), { review_id: review.id, ...(fresh ? { fresh: true } : {}) }));
       if (state.gone || mine !== state.asked) return;
       state.reading = false;
       state.readAt = Date.now();
@@ -468,7 +469,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
 
     return {
       element: root,
-      reread: readPending,
+      reread: () => readPending(),
       redraw: render,
       update() { state.error = ''; state.fix = ''; state.needDetail = true; render(); tick(true); },
       destroy() {

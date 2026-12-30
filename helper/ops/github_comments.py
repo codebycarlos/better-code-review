@@ -5,7 +5,8 @@ An edit keeps it. A mark with another version is named, and its comment is never
 """
 import json
 import re
-import subprocess
+
+from ops import github
 
 VERSION = 1
 SAFE = re.compile(r"^[A-Za-z0-9._:/#@+-]{1,120}$")
@@ -22,13 +23,9 @@ class GitHubError(Exception):
 
 def gh(args, stdin=None):
     try:
-        ran = subprocess.run(["gh"] + args, input=None if stdin is None else stdin.encode("utf-8"), stdin=subprocess.DEVNULL if stdin is None else None,
-                             capture_output=True, timeout=60)
-    except (OSError, subprocess.TimeoutExpired) as err:
-        raise GitHubError("cannot run gh: %s" % err)
-    if ran.returncode != 0:
-        raise GitHubError((ran.stderr.decode("utf-8", "replace") or "gh failed").strip().splitlines()[0][:200])
-    return ran.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
+        return github.gh(args, stdin, 60)
+    except RuntimeError as err:
+        raise GitHubError(str(err))
 
 
 def rows(path, jq):

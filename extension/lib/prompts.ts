@@ -110,9 +110,7 @@ declare var PRR_PROMPTS: {
       '1. Ask me which AI to use.',
       '2. Read ' + OWN + 'adapters/README.md. It has the requirements and a worked example. Follow it. If the file is missing, ask me to install or update the helper.',
       '3. Save the program as ' + OWN + 'adapters/my_ai/adapter and make it executable. Use another name than my_ai if that is taken. The helper loads it from there, and updates keep it.',
-      '4. Check it with: python3 ' + OWN + 'adapter-kit/check_adapter.py ' + OWN + 'adapters/my_ai/adapter',
-      '   This makes real AI calls, so ask me first. Correct what it reports, and tell me what it could not check.',
-      '5. Tell me who receives my code, and the name to type in Preferences, under Your AI adapter.') }
+      '4. Tell me who receives my code, and the name to type in Preferences, under Your AI adapter.') }
   ];
   // the lines of the two reply prompts after their first
   function thread() {

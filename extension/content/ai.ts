@@ -1,23 +1,19 @@
 // Improve with AI on a comment: what each comment's boxes hold, and the jobs behind them. The service worker holds the
-// jobs, so a suggestion is found again after a reload. Nothing here writes to GitHub: a suggestion is put in GitHub's own edit box.
+// jobs, so a suggestion is found again after a reload. Nothing here writes to GitHub.
 interface PrrAiFlags { improve: boolean }
 type PrrAiTarget = string | { container?: Element; node_id?: string };
 interface PrrImprove {
-  reply?: boolean;
-  instruction: string; running: boolean; job: { id: string; state?: string; wanted: Set<string> } | null;
-  text: string | null; original: string | null; based: string | null | undefined; fresh: string | null; freshBased?: string | null | undefined;
-  asked?: string | null | undefined; undo: Partial<PrrImprove> | null; problem: PrrAiProblem | null;
-  updated: { said: string; message: string } | null; sending: boolean; token: number; hidden: boolean; progress?: string | undefined;
+  running: boolean; job: { id: string; state?: string; wanted: Set<string> } | null;
+  text: string | null; problem: PrrAiProblem | null; token: number; hidden: boolean; progress?: string | undefined;
 }
 interface PrrAiHeld { stage?: string; improve: PrrImprove | null; node: HTMLElement | null; said: { node: HTMLElement; say(words: string): void } | null; body?: HTMLElement; row?: HTMLElement; fresh?: boolean }
-interface PrrAiTaken { node: string; state: PrrImprove; stale: () => boolean; based?: string }
+interface PrrAiTaken { node: string; state: PrrImprove; stale: () => boolean }
 interface PrrAiOut { key: string; thread: { author: string; mine: boolean; body: string }[]; id?: number; path?: string; line?: number; side?: string; }
 interface PrrAiResult { ok: boolean; state?: string; detail?: string; output?: { results: { key: string; text?: string; error?: string }[] } }
 interface PrrAiJobReply extends PrrAiResult { job?: string; result?: PrrAiResult; ai?: { state: string; jobs: string[] } }
 interface Prr {
   ai: {
     flags(): PrrAiFlags;
-    notReady(): '' | 'off' | 'unconnected';
     box(node: string): HTMLElement | null;
     provider: { send(type: string, fields?: object): Promise<PrrAiJobReply>; pull(): { url: string; head_sha?: string } };
     marked(): number;
@@ -35,7 +31,7 @@ interface Prr {
 (function (PRR) {
   'use strict';
   if (PRR.ai) return;
-  const UI = self.PRRUI, ANSWERS = self.PRR_ANSWERS;
+  const UI = self.PRRUI;
   const { el, announcer } = UI.kit;
   const P = (PRR.ai = {} as Prr['ai']);
   const ASK_AGAIN_MS = 60000;
@@ -44,12 +40,10 @@ interface Prr {
     unusable: 'The AI\u2019s answer could not be used.',
     lost: 'The answer was lost when the extension restarted. Your comment has not changed.',
     submitted: 'This comment is no longer pending. Nothing was changed.',
-    gone: 'This comment is no longer on the page. Your text is kept.',
-    changed: 'Your comment changed since this suggestion, so nothing was changed.',
-    unknown: 'Your comment may have changed since this suggestion, so check it first. Press Edit comment with this again to replace it.'
+    gone: 'This comment is no longer on the page.'
   };
 
-  let on: PrrAiFlags = { improve: false }, available: PrrAiFlags = { improve: false }, askedAt = 0, ctx: PrrPageCtx | null = null;
+  let available: PrrAiFlags = { improve: false }, askedAt = 0, ctx: PrrPageCtx | null = null;
   const held = new Map<string, PrrAiHeld>();      // node id -> { improve, ask, node, said }
 
   const data = () => PRR.block.state().data;
@@ -62,10 +56,7 @@ interface Prr {
   }
   const live = (node: string, state: PrrImprove) => held.has(node) && held.get(node)!.improve === state;
 
-  // Why Improve with AI cannot be used: switched off here, or the helper said no AI is ready. '' while unknown.
-  let unconnected = false, switchedOff = false;
-  P.notReady = () => (switchedOff ? 'off' : unconnected ? 'unconnected' : '');
-  P.flags = () => ({ improve: !PRR.isOff() && available.improve && on.improve });
+  P.flags = () => ({ improve: !PRR.isOff() && available.improve });
   // the part that goes under the comment, the same element from one drawing of the block to the next
   P.box = function (node: string) {
     const at = held.get(node);
@@ -95,7 +86,7 @@ interface Prr {
   P.stage = function (node: string) {
     const state = held.get(node)?.improve;
     if (!state || state.hidden) return '';
-    return (state.running ? 'running' : '') + (state.text != null && !state.updated ? 'suggested' : '');
+    return (state.running ? 'running' : '') + (state.text != null ? 'suggested' : '');
   };
   P.rewrite = function (node: string) {
     P.openImprove(node);
@@ -117,15 +108,12 @@ interface Prr {
     const where = at.node.getRootNode() as Document | ShadowRoot;
     const active = where.activeElement as HTMLElement | null;
     const focused = active && (at.node.contains(active) || at.row?.contains(active)) ? [active.closest<HTMLElement>('[data-kind]')!.dataset.kind, active.dataset.at] : null;
-    const flags = P.flags(), stage = P.stage(node), row = rowOf(node);
+    const flags = P.flags(), stage = P.stage(node);
     const moved = at.stage !== stage;
     at.stage = stage;
-    if (at.improve) at.improve.reply = !!row && PRR.block.state().data!.comments.find((r) => r.thread && r.thread === row.thread) !== row && !!row.thread;
     const parts: HTMLElement[] = [];
     if (at.improve && !at.improve.hidden && flags.improve) {
       const part = el('div', { 'data-kind': 'improve' }, UI.aiPanel.improve(at.improve, improveHandlers(node)));
-      const old = at.body!.querySelector<HTMLElement>('[data-kind="improve"]');
-      UI.aiPanel.keep(old || el('div', {}), part, at.improve, (was, now) => (was as HTMLInputElement).value !== (now as HTMLInputElement).value);
       parts.push(part);
     }
     at.body!.replaceChildren(...parts);
@@ -133,7 +121,7 @@ interface Prr {
     if (moved || at.fresh || !parts.length || !at.node.isConnected) { at.fresh = !parts.length; PRR.block.redraw(); }
     if (focused) {
       const box = at.body!.querySelector('[data-kind="' + focused[0] + '"]');
-      const next = box && (at.row?.querySelector<HTMLElement>('[data-at="' + focused[1] + '"]') || box.querySelector<HTMLElement>('[data-at="' + focused[1] + '"]') || box.querySelector<HTMLElement>('input, textarea, button:not([data-at="close"])'));
+      const next = box && (at.row?.querySelector<HTMLElement>('[data-at="' + focused[1] + '"]') || box.querySelector<HTMLElement>('[data-at="' + focused[1] + '"]') || box.querySelector<HTMLElement>('button:not([data-at="close"])'));
       if (next) next.focus({ preventScroll: true });
     }
   }
@@ -192,28 +180,17 @@ interface Prr {
 
   // ---- Improve with AI ----------------------------------------------------------------------------------------------------------
 
-  const blank = (): PrrImprove => ({ instruction: '', running: false, job: null, text: null, original: null, based: null, fresh: null, undo: null, problem: null, updated: null, sending: false, token: 0, hidden: false });
+  const blank = (): PrrImprove => ({ running: false, job: null, text: null, problem: null, token: 0, hidden: false });
 
   function improveHandlers(node: string): PrrAiImproveOn {
     const state = held.get(node)!.improve!;
     return {
-      instruction: (value: string) => { state.instruction = value; },
-      text: (value: string) => { state.text = value; if (state.undo) { state.undo = null; draw(node); } },
-      start: () => start([node]),
       retry: () => start([node]),
       improve: () => start([node]),
       cancel: () => cancel(node),
-      update: () => update(node),
       close: () => dismiss(node),
       prefs: openPreferences,
-      copy: (text?: string) => copy(node, text != null ? text : state.text!),
-      useFresh: () => {
-        const undo = { text: state.text, original: state.original, based: state.based, fresh: state.fresh, freshBased: state.freshBased };
-        Object.assign(state, { text: state.fresh, original: state.fresh, based: state.freshBased, fresh: null, undo });
-        draw(node);
-        focusOn(node, 'suggestion');
-      },
-      undoFresh: () => { Object.assign(state, state.undo, { undo: null }); draw(node); focusOn(node, 'suggestion'); }
+      copy: () => copy(node, state.text!)
     };
   }
 
@@ -232,25 +209,17 @@ interface Prr {
     .map((r) => ({ author: r.author, mine: !!r.mine, body: r.body || '' }))
     .concat({ author: row.author, mine: !!row.mine, body });
 
-  const lines = (text: unknown) => String(text).replace(/\r\n/g, '\n').trim();
-  // what a suggestion was written from, short enough to be saved beside its job id
-  const mark = (text: string) => Array.from(lines(text)).reduce((h, c) => Math.imul(h ^ c.codePointAt(0)!, 16777619) >>> 0, 2166136261).toString(36);
-  // the saved value: the job id, then what it was written from, then whether you closed it
-  const SAVED = /^(.*?)(?:=h([0-9a-z]+))?(=x)?$/;
-  const savedJob = (value: string) => { const [, id, based, closed] = SAVED.exec(value)!; return { id, based, closed: !!closed } as { id: string; based: string | undefined; closed: boolean }; };
-  const savedValue = (id: string, based?: string | null, closed?: boolean) => id + (based ? '=h' + based : '') + (closed ? '=x' : '');
+  // the saved value: the job id, then whether you closed it. Older values also hold `=h…`, which is not read.
+  const SAVED = /^(.*?)(?:=h[0-9a-z]+)?(=x)?$/;
+  const savedJob = (value: string) => { const [, id, closed] = SAVED.exec(value)!; return { id: id!, closed: !!closed }; };
+  const savedValue = (id: string, closed?: boolean) => id + (closed ? '=x' : '');
   function remember(node: string, state: PrrImprove, closed?: boolean) {
-    if (state.job && savedOf(node).suggestion) PRR.block.save(ctx!, { node_id: node }, { suggestion: savedValue(state.job.id, state.asked, closed) });
+    if (state.job && savedOf(node).suggestion) PRR.block.save(ctx!, { node_id: node }, { suggestion: savedValue(state.job.id, closed) });
   }
 
   // One press, one job: for one comment, or for every marked one.
-  // what you said should change: the field under a comment that needs rewording
-  const wished = (node: string) => {
-    const row = rowOf(node);
-    return (row && PRR.block.statusOf(data()!, row) === 'improve' && savedOf(node).request) || '';
-  };
-  // beside the field the instruction line is hidden, so an older instruction does not count
-  const noted = (node: string) => { const row = rowOf(node); return !!row && PRR.block.statusOf(data()!, row) === 'improve'; };
+  // what you said should change: your annotations on the comment
+  const wished = (node: string) => (rowOf(node) && savedOf(node).request) || '';
   async function start(nodes: string[], progress?: string): Promise<void> {
     // a request is about its own comment, so one with something to change goes alone
     if (nodes.length > 1) {
@@ -267,7 +236,7 @@ interface Prr {
       const state = at.improve || (at.improve = blank());
       if (state.running) return;
       const token = ++state.token;
-      Object.assign(state, { running: true, job: null, problem: null, updated: null, hidden: false, progress });
+      Object.assign(state, { running: true, job: null, problem: null, hidden: false, progress });
       taken.push({ node, state, stale: () => !live(node, state) || state.token !== token });
       draw(node);
       say(node, 'AI is writing a suggestion');
@@ -290,7 +259,6 @@ interface Prr {
       const source = stored ? { ok: true as const, text: row.body } : await PRR.githubBox.raw(comment!);
       if (one.stale()) continue;
       if (!source.ok) { stop(one, { tone: 'error', text: source.reason, button: 'retry' }); continue; }
-      one.based = mark(ANSWERS.hide(source.text).text);
       const out: PrrAiOut = { key: one.node, thread: thread(now!, row, source.text!) };
       if (Number.isInteger(Number(row.id)) && Number(row.id) > 0) out.id = Number(row.id);
       if (row.path) out.path = row.path;
@@ -303,7 +271,7 @@ interface Prr {
     if (!wanted.length) return;
     const asked = wanted.map(({ one }) => one);
     const input: { pr: object; comments: PrrAiOut[]; request?: string } = { pr, comments: wanted.map(({ out }) => out) };
-    const wish = asked.length === 1 ? (noted(asked[0]!.node) ? wished(asked[0]!.node) : asked[0]!.state.instruction).trim() : '';
+    const wish = asked.length === 1 ? wished(asked[0]!.node).trim() : '';
     if (wish) input.request = wish;
     const reply = await send('improve', { input });
     if (!reply.ok) { asked.forEach((one) => { if (!one.stale()) stop(one, failure(reply)); }); return; }
@@ -311,8 +279,8 @@ interface Prr {
     asked.forEach((one) => {
       if (one.stale()) return;
       job.wanted.add(one.node);
-      Object.assign(one.state, { job, asked: one.based });
-      PRR.block.save(ctx!, { node_id: one.node }, { suggestion: savedValue(job.id, one.based) });
+      one.state.job = job;
+      PRR.block.save(ctx!, { node_id: one.node }, { suggestion: savedValue(job.id) });
       draw(one.node);
     });
     if (!job.wanted.size) { send('cancel', { job: job.id }); return; }
@@ -327,11 +295,7 @@ interface Prr {
       const one = result.output!.results.find((r) => r.key === node);
       if (!one || one.error) state.problem = { tone: 'error', text: ((one && one.error) || WORDS.unusable) + ' Your comment has not changed.', button: 'retry' };
       else {
-        const based = state.asked === undefined ? null : state.asked;
-        state.undo = null;
-        // what you typed into the suggestion is never replaced
-        if (state.text != null && state.text !== state.original) Object.assign(state, { fresh: one.text, freshBased: based });
-        else Object.assign(state, { text: one.text, original: one.text, based, fresh: null });
+        state.text = one.text!;
         say(node, 'AI suggestion ready');
       }
     } else if (result.state === 'cancelled') {
@@ -359,7 +323,7 @@ interface Prr {
     drop(node, state);
     forget(node);
     draw(node);
-    focusOn(node, 'instruction');
+    focusOn(node, 'instruction-go');
   }
 
   // gone here before the save answers, or restore() picks the job up again
@@ -372,11 +336,10 @@ interface Prr {
   function dismiss(node: string) {
     const at = held.get(node), state = at && at.improve;
     if (!state) return;
-    // a suggestion, with anything you typed into it, is only hidden
+    // a suggestion is only hidden
     if (state.text != null) {
-      // once the text is in GitHub's box, watch() still has to see whether it is saved
       state.hidden = true;
-      if (!state.updated) remember(node, state, true);
+      remember(node, state, true);
     } else {
       drop(node, state);
       at!.improve = null;
@@ -384,81 +347,6 @@ interface Prr {
     }
     draw(node);
     back(node, 'improve-comment');
-  }
-
-  // Puts the suggestion in GitHub's own edit box. The person presses GitHub's button.
-  async function update(node: string) {
-    const state = held.get(node) && held.get(node)!.improve;
-    if (!state || state.sending || state.text == null || !state.text.trim()) return;
-    drop(node, state);                  // a suggestion still on its way is no longer wanted
-    state.sending = true;
-    state.problem = null;
-    draw(node);
-    const comment = pendingMine(data(), node) && onPage(node);
-    const source = comment ? await PRR.githubBox.raw(comment) : { ok: false as const, reason: WORDS.gone };
-    let old = '', marks: string[] | undefined;
-    let problem: PrrAiProblem | null = source.ok ? null : { tone: 'error', text: source.reason, button: 'copy' };
-    const now = data();
-    if (now && !pendingMine(now, node)) {
-      const submitted = now.comments.some((r) => r.node_id === node);
-      problem = { tone: 'warning', text: submitted ? WORDS.submitted : WORDS.gone, button: 'copy', ended: true };
-    }
-    if (source.ok) {
-      const before = ANSWERS.hide(source.text);
-      if (state.based != null && mark(before.text) !== state.based) problem = { tone: 'warning', text: WORDS.changed, button: 'improve' };
-      else if (state.based == null) {
-        // nothing to compare with: say so once, and the next press goes through
-        state.based = mark(before.text);
-        problem = { tone: 'warning', text: WORDS.unknown, button: null };
-      } else {
-        old = source.text!;
-        marks = before.marks;
-        const put = await PRR.githubBox.edit(comment!, ANSWERS.restore(state.text.trim(), marks), old);
-        if (!put.ok) problem = { tone: 'error', text: put.reason, button: 'copy' };
-      }
-    }
-    state.sending = false;
-    if (problem) { state.problem = problem; draw(node); return; }
-    const inBox = { said: 'The text is in GitHub\u2019s box.', message: 'Press Update comment or Save under GitHub\u2019s box to save it.' };
-    Object.assign(state, { updated: inBox, hidden: false });
-    draw(node);
-    PRR.block.redraw();
-    watch(node, state, ANSWERS.restore(state.text.trim(), marks!), old);
-  }
-
-  const boxOpen = (comment: PrrPageComment) => Array.from(comment.container.querySelectorAll('textarea')).some((t) => t.checkVisibility({ visibilityProperty: true }));
-  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  // Followed until GitHub's box has closed: saved, cancelled, or saved as something else. Only you say a comment is Ready.
-  async function watch(node: string, state: PrrImprove, sent: string, old: string) {
-    const shown = state.updated;
-    const stale = () => !live(node, state) || state.updated !== shown;
-    let reads = 0;
-    while (!stale()) {
-      await pause(POLL_MS);
-      const comment = onPage(node);
-      if (stale()) return;
-      if (!comment || boxOpen(comment)) { reads = 0; continue; }
-      const now = await PRR.block.refresh();
-      if (stale()) return;
-      if (!now || now.partial) continue;
-      const row = pendingMine(now, node);
-      // GitHub may answer with the old text for a moment after a save
-      if (row && lines(row.body) === lines(old) && ++reads < 4) continue;
-      if (row && lines(row.body) === lines(old)) {
-        state.updated = null;                       // cancelled: the suggestion is offered again
-        state.hidden = false;
-        draw(node);
-      } else {
-        held.get(node)!.improve = null;
-        forget(node);
-        // the annotations were about the old text: they stay, as earlier feedback for the agent
-        const asked = savedOf(node).request;
-        if (asked) await PRR.block.save(ctx!, { node_id: node }, { request: self.PRRUI.annotate.retire(asked) });
-        draw(node);
-      }
-      PRR.block.redraw();
-      return;
-    }
   }
 
   const marked = () => (data() ? data()!.comments.filter((r) => r.pending && r.mine && self.PRR_TRACKING.stateOf(data()!, r).status === 'improve') : []);
@@ -477,11 +365,11 @@ interface Prr {
   };
   P.openImprove = function (node: string) {
     const at = entry(node);
-    if (!at.improve || at.improve.updated) at.improve = blank();
+    if (!at.improve) at.improve = blank();
     if (at.improve.hidden) remember(node, at.improve);
     at.improve.hidden = false;
     draw(node);
-    reveal(node, at.improve.text != null ? 'suggestion' : 'instruction');
+    reveal(node, at.improve.text != null ? 'close' : 'instruction-go');
   };
   // `p` is a comment the page shows, as PRR.block.onPage() lists them, or its row or node id
   P.open = function (p: PrrAiTarget | null | undefined, kind: string) {
@@ -494,9 +382,8 @@ interface Prr {
   // ---- finding it all again -----------------------------------------------------------------------------------------------------
 
   async function resume(node: string, value: string) {
-    const { id, based, closed } = savedJob(value);
+    const { id, closed } = savedJob(value);
     const state = (entry(node).improve = blank());
-    state.asked = based;
     state.hidden = closed;
     const job = { id, state: 'running', wanted: new Set([node]) };
     Object.assign(state, { running: true, job });
@@ -516,38 +403,22 @@ interface Prr {
     });
   }
 
-  // Called with every drawing of the comments. Asks about the AI only while a switch is on.
+  // Called with every drawing of the comments.
   P.refresh = async function (context: PrrPageCtx) {
     ctx = context;
-    if (!self.PRR_SETTINGS) return;
-    let settings: { improve?: boolean } | null = null;
-    try { settings = await self.PRR_SETTINGS.read(); } catch (e) { return; }
-    const was = JSON.stringify([P.flags(), P.notReady()]);
-    switchedOff = settings.improve === false;
-    on = { improve: settings.improve !== false };
-    const now = data();
-    if (on.improve && now && Date.now() - askedAt > ASK_AGAIN_MS && !(askedAt && document.hidden)) {
+    if (data() && Date.now() - askedAt > ASK_AGAIN_MS && !(askedAt && document.hidden)) {
       askedAt = Date.now();
-      const found = (yes: boolean) => {
+      // only a definite answer takes a button away: a check that failed or timed out says nothing
+      send('hello').then((r) => {
+        const state = (r.ok ? r.ai && r.ai.state : r.state) || '';
+        if (!['ready', 'none', 'permission'].includes(state)) return;
+        const yes = state === 'ready' && r.ai!.jobs.includes('improve');
         if (yes === available.improve) return;
         available.improve = yes;
         changed();
         restore();
-      };
-      // only a definite answer takes a button away: a check that failed or timed out says nothing
-      send('hello').then((r) => {
-        const state = (r.ok ? r.ai && r.ai.state : r.state) || '';
-        const no = UI.errors.inPreferences(state);
-        if (state === 'ready' || no) {
-          const before = unconnected;
-          unconnected = no || !r.ai!.jobs.includes('improve');
-          if (before !== unconnected) changed();
-        }
-        if (!['ready', 'none', 'permission'].includes(state)) return;
-        found(state === 'ready' && r.ai!.jobs.includes('improve'));
       });
     }
-    if (was !== JSON.stringify([P.flags(), P.notReady()])) changed();
     restore();
   };
   function changed() {
@@ -556,7 +427,7 @@ interface Prr {
   }
 
   P.reset = function () {
-    // switched off: jobs still waiting their turn are not wanted. Leaving the page keeps them, to be found again.
+    // switched off: held jobs are not wanted. Leaving the page keeps them, to be found again.
     const off = PRR.flag && PRR.flag.on === false;
     held.forEach((at) => {
       if (at.improve) {

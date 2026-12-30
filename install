@@ -4,17 +4,15 @@
     ./install              install or update
     ./install --extension-id ID
                            install or update the helper only, for the extension from the Chrome Web Store
-    ./install --rollback   put the extension that was there before back
-    ./install --uninstall  remove the helper, the kept earlier copies and the `ai-pr-review` command;
+    ./install --uninstall  remove the helper and the `ai-pr-review` command;
                            your reviews, comments and settings are kept
 
 Everything is written under the home folder. AI_PR_REVIEW_EXTENSION_DIR names another folder for the copy Chrome loads.
-It is remembered for later installs and rollbacks.
+It is remembered for later installs.
 
 The ID given to --extension-id is remembered too, so a plain ./install updates the helper for it.
 """
 import base64
-import filecmp
 import hashlib
 import json
 import os
@@ -31,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 HOST_NAME = "com.better_code_review.helper"
 BUILT_IN = ("claude",)
-GUIDE = ("INTERFACE.md", "check_adapter.py", "rules.py", "schema.json")
+GUIDE = ("INTERFACE.md", "schema.json")
 MARKER = ".pr-review-extension-copy"
 COMMAND_MARK = "# Written by the AI PR review ./install."
 SKIP = shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".git", ".DS_Store", "*.ts")
@@ -256,28 +254,6 @@ def check_copy(target):
         raise Stop("%s is not a folder this installer made, so it was left alone. Move it away, then run ./install again." % target)
 
 
-def files_of(folder):
-    """The files that make the extension, leaving out what installing adds."""
-    return {p.relative_to(folder).as_posix(): p for p in folder.rglob("*")
-            if p.is_file() and p.suffix != ".ts" and p.name not in (MARKER, "build.json", ".DS_Store") and not {"tests", "node_modules", "__pycache__"} & set(p.relative_to(folder).parts)}
-
-
-def same_extension(source, copy):
-    a, b = files_of(source), files_of(copy)
-    if a.keys() != b.keys():
-        return False
-    for name in a:
-        if name == "manifest.json":
-            one, two = (json.loads(p.read_text(encoding="utf-8")) for p in (a[name], b[name]))
-            one.pop("version_name", None)
-            two.pop("version_name", None)
-            if one != two:
-                return False
-        elif not filecmp.cmp(a[name], b[name], shallow=False):
-            return False
-    return True
-
-
 def replace_folder(source, target):
     """Puts a copy of source at target. The copy is made beside it and renamed in, so target is never half written."""
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -294,25 +270,6 @@ def replace_folder(source, target):
             old.rename(target)
         raise
     shutil.rmtree(old, ignore_errors=True)
-
-
-def version_of(extension):
-    return str(json.loads((extension / "manifest.json").read_text(encoding="utf-8"))["version"])
-
-
-def keep_previous():
-    """Keeps the installed extension and its helper, as a pair, for --rollback. Runs before either is replaced."""
-    target, previous, helper = extension_dir(), share() / "extension-previous", share() / "helper-previous"
-    if not (target / "manifest.json").is_file() or same_extension(ROOT / "extension", target):
-        return
-    # A retry after a failed install finds the pair already kept, and the helper may already be the new one.
-    if (previous / "manifest.json").is_file() and same_extension(previous, target):
-        return
-    installed = share() / "helper" / version_of(target)
-    shutil.rmtree(helper, ignore_errors=True)
-    if (installed / "launcher").is_file():
-        replace_folder(installed, helper)
-    replace_folder(target, previous)
 
 
 def commit():
@@ -416,7 +373,6 @@ def install(given=""):
     build()
     backup()
     remember_dir()
-    keep_previous()
     launcher = install_helper()
     register(launcher)
     remove_split_install()
@@ -428,32 +384,9 @@ def install(given=""):
     print(helper_status())
 
 
-def rollback():
-    target, previous = extension_dir(), share() / "extension-previous"
-    if review_running():
-        raise Stop(RUNNING)
-    if not (previous / "manifest.json").is_file():
-        raise Stop("There is no earlier extension to go back to.")
-    check_copy(target)
-    if any("com.ai_pr_review.helper" in f.read_text(encoding="utf-8", errors="ignore") for f in previous.rglob("*.js")):
-        raise Stop("The earlier extension is from before the helper was merged and can't use this helper. Nothing was changed.")
-    # the helper first: the two must speak the same protocol
-    helper = share() / "helper" / version_of(previous)
-    if (share() / "helper-previous" / "launcher").is_file():
-        replace_folder(share() / "helper-previous", helper)
-    if (helper / "launcher").is_file():
-        register(helper / "launcher")
-        if (helper / "helper" / "mcp.py").is_file():
-            agent_tools(helper / "launcher")
-    else:
-        print("The earlier helper was not kept, so the helper is unchanged.")
-    replace_folder(previous, target)
-    print("The earlier extension is back in %s. %s" % (target, UPDATE))
-
-
 def main(args):
     store = len(args) == 2 and args[0] == "--extension-id"
-    if not store and args not in ([], ["--rollback"], ["--uninstall"]):
+    if not store and args not in ([], ["--uninstall"]):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     if sys.platform == "win32":
@@ -466,7 +399,7 @@ def main(args):
         if store:
             install(args[1])
         else:
-            {(): install, ("--rollback",): rollback, ("--uninstall",): uninstall}[tuple(args)]()
+            {(): install, ("--uninstall",): uninstall}[tuple(args)]()
     except (Stop, OSError) as err:
         print(str(err), file=sys.stderr)
         return 1

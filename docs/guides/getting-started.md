@@ -61,8 +61,6 @@ Chrome updates the extension. When Preferences says the helper needs an update, 
 
 If you installed the helper from a clone, run `git pull`, then the command Preferences shows.
 
-If you installed the extension from a clone too, `./install --rollback` puts back the previous version of both.
-
 ## Uninstall
 
 1. Removing the extension [deletes your statuses and drafts](settings.md#your-data).

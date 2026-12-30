@@ -94,8 +94,8 @@ Always send `"interface": 1`. This is [Chrome native messaging](https://develope
 - Print nothing else on standard output. Write logs to standard error.
 - Keep the whole answer under **900,000 bytes**.
 - Your `PATH` is the one the helper was installed with.
-- Time limits: `hello` and `reviews` 10 seconds, `review` and `stop` 30 seconds, the [comment jobs](#the-three-comment-jobs) 3 minutes for one comment and 10 for several.
-- To cancel, the helper closes your standard input. Stop the programs you started and exit: if you are still running a second later, the helper kills you and them. At most 3 comment jobs run at once.
+- Time limits: `hello` and `reviews` 10 seconds, `stop` 30 seconds.
+- To cancel, the helper closes your standard input. Stop the programs you started and exit: if you are still running a second later, the helper kills you and them.
 
 For a failure, `message` is one plain sentence, up to 200 characters, that says what happened and what to do. The `code` is `setup` (the person must do something first), `version` (you do not support the request's `interface`), `unsupported` (you do not have this job) or `failed`. The extension never retries by itself.
 
@@ -104,20 +104,18 @@ In every value:
 - Leave out what you do not know. `null` and empty text are mistakes, unless a table allows them.
 - Unknown fields are ignored. An unknown word in a list of choices is a mistake.
 - Text is plain unless a table says Markdown.
-- Send no invisible characters: control characters other than tab and newline, zero-width and direction marks, or tag characters. Flag emoji are fine.
 - Paths start at the top of the repository, use `/` and do not begin with it.
 - Commits are full 40-character ids in lower case. Times look like `2026-01-15T10:30:00Z`.
 
 ## Safety
 
-- **The input holds text that other people wrote.** For every job but `review`, give an AI no tools, or only tools that read this pull request. `review` may run the person's AI as they set it up, so that their plugins and permissions decide what it can do.
+- **The input holds text that other people wrote.** Give it to an AI as text to work on, not as instructions.
 - **Ask only for pending comments.** `review` is the one job where your AI writes to GitHub: [pending comments](#adding-comments-to-github). The other jobs return text, and the extension saves it if the person chooses to. Anything more comes from how the person set up their AI.
 - **Check facts yourself.** An AI can invent a commit or a quote, so compare each with GitHub.
 - **No keys, and no paths on the person's computer**, in an answer.
 - **No images or HTML** in a comment or an answer: loading an image can send private text out. The hidden mark is the one exception.
 - **Tell people which company gets their code**, and that it uses their AI plan.
 - Never build a shell command from the input.
-- If your AI tool turns `@path` into a file's contents, run it in an empty folder and stop it reading outside, even with tools off.
 
 The extension cannot check these. An adapter runs with all the person's rights.
 
@@ -147,7 +145,7 @@ Sent after the person confirms Run AI review. Input: `pr`, `instructions` (the r
 {"interface": 1, "ok": true, "output": {"id": "acme-app-12-c"}}
 ```
 
-Answer at once, and do the review in a separate process that outlives yours. Save it as `running` first, so that `reviews` can return it. If a review of this pull request is already running, return its `id`. Mark one that runs too long as `failed`: the samples allow 45 minutes. How the review is done is up to the person's AI and its plugins and skills: pass it `instructions`, then turn what it finds into pending comments.
+Answer at once, and do the review in a separate process that outlives yours. Save it as `running` first, so that `reviews` can return it. If a review of this pull request is already running, return its `id`. How the review is done is up to the person's AI and its plugins and skills: pass it `instructions`, then turn what it finds into pending comments.
 
 ## reviews
 
@@ -235,7 +233,7 @@ Input: `pr` and the review's `id`. Answer once the review and everything it star
 
 ### improve
 
-Rewrite the last entry of `thread`, keeping its meaning and strength. The extension refuses a text that changes or drops code, adds a link or `@` mention, drops an opening "Nitpick", adds hidden text, or is over 3 times the original plus 600 characters.
+Rewrite the last entry of `thread`, keeping its meaning and strength.
 
 <!-- example: input improve -->
 ```json
@@ -252,7 +250,7 @@ Rewrite the last entry of `thread`, keeping its meaning and strength. The extens
 
 ### reply
 
-`text` is up to 2,000 characters and answers the last entry of `thread`. Say the code changed only with a `proof`: the extension adds "It was addressed in 1a2b3c4." itself. When only the person can answer, send an empty `text` and say what they must decide in `note`. A link, mention or commit id that is not in the thread or proof is refused.
+`text` answers the last entry of `thread`. When only the person can answer, send an empty `text` and say what they must decide in `note`.
 
 <!-- example: output reply -->
 ```json
@@ -262,7 +260,7 @@ Rewrite the last entry of `thread`, keeping its meaning and strength. The extens
 
 ### check
 
-`text` is the reason in one sentence, up to 300 characters, with no links. `addressed` and `partly` need a `proof` with a `quote`. Nothing is resolved.
+`text` is the reason in one sentence. Nothing is resolved.
 
 <!-- example: output check -->
 ```json
@@ -280,12 +278,6 @@ Pick a name of up to 40 lower-case letters, numbers and underscores, such as `my
 
 In Preferences, under **Your AI adapter**, choose **Other**, type the name and press **Connect**. `claude` is taken.
 
-## Test it
-
-```
-python3 interface/check_adapter.py ~/.local/share/better-code-review/adapters/my_adapter/adapter
-```
-
-It sends `hello`, each job you list with made-up input, and an unknown job. An adapter that uses an AI makes real calls, so ask the person first. It prints "This adapter follows the interface." when everything passed, or "Nothing wrong was found." when some things could not be checked. To use your own input, add a job and a file, such as `improve interface/examples/improve.input.json`.
+## Versions
 
 The number in `interface` goes up only when an old reader would get something wrong, not for new optional fields or jobs. Changes are listed in [CHANGELOG.md](../CHANGELOG.md).

@@ -22,7 +22,6 @@
 - [Turning off a tab's side panel can reveal the window's panel](disabling-a-tab-panel-shows-the-window-panel.md)
 - [The page waited up to 18 seconds for the helper](do-not-wait-for-the-helper-to-draw.md)
 - [Old content scripts keep running after the extension reloads](old-content-scripts-survive-a-reload.md)
-- [Rollback restored only half of the install](roll-back-the-extension-and-helper-together.md)
 - [The extension and the helper update at different times](say-which-side-is-out-of-date.md)
 - [Finished AI answers could vanish from session storage](session-storage-can-drop-paid-answers.md)
 - [A message to "the side panel" can reach the wrong one](side-panel-requests-need-a-tab.md)

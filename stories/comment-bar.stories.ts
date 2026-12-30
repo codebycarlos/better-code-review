@@ -41,9 +41,9 @@ export const NewPendingNarrow = { render: page(PENDING), globals: { files: 'new'
 export const NewPendingHero = { render: page([{ status: 'improve', ai: { improve: true }, request: '- "the next line reads its price": Say which line, and what to check first.' }, { status: 'ready' }, {}]), ...react };
 // the README's picture: an AI review's comment, with a better wording offered under it
 const SUGGESTION = '`find` can return nothing when the item has left the cart. Could you check for that before reading its price?';
-const noop = Object.fromEntries(['instruction', 'text', 'start', 'retry', 'improve', 'cancel', 'update', 'dismiss', 'close', 'useFresh'].map((n) => [n, () => {}]));
+const noop = Object.fromEntries(['retry', 'improve', 'cancel', 'close', 'prefs'].map((n) => [n, () => {}]));
 const suggestion = () => el('div', { class: 'prr-ai-box' }, el('div', { 'data-kind': 'improve' },
-  self.PRRUI.aiPanel.improve({ text: SUGGESTION, instruction: '' } as any, noop as unknown as PrrAiImproveOn)));
+  self.PRRUI.aiPanel.improve({ text: SUGGESTION }, noop as unknown as PrrAiImproveOn)));
 export const NewPendingAi = { render: page([{ under: suggestion }, { status: 'ready' }, { status: 'improve' }]), ...react };
 export const NewToAddress = { render: page(TO_ADDRESS, { own: true }), ...react };
 export const NewFiles = { render: page(PENDING, { track: 'files' }), ...react };

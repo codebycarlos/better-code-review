@@ -1,7 +1,6 @@
 // The extension's own settings, in chrome.storage.local.
 interface PrrSettingsValues {
   prompts: Record<string, string>; editor: string; link: string;
-  improve: boolean; draft_reply: boolean; check_ai: boolean;
   hide_copilot: boolean;
 }
 type PrrTrack = 'files' | 'comments';
@@ -31,8 +30,6 @@ declare var PRR_SETTINGS: {
         const held = ((got && got[KEY]) || {}) as Record<string, unknown>;
         const str = (value: unknown, other: string) => (typeof value === 'string' ? value : other);
         resolve({ prompts: strings(held.prompts), editor: str(held.editor, ''), link: str(held.link, ''),
-          improve: held.improve !== false,
-          draft_reply: held.draft_reply !== false, check_ai: held.check_ai !== false,
           hide_copilot: held.hide_copilot !== false });
       });
     });
@@ -79,7 +76,7 @@ declare var PRR_SETTINGS: {
     try { await chrome.storage.local.set({ [TRACK]: track }); } catch (e) { /* kept for this page only */ }
   }
 
-  const DEFAULTS = { editor: '', link: '', improve: true, draft_reply: true, check_ai: true, hide_copilot: true };
+  const DEFAULTS = { editor: '', link: '', hide_copilot: true };
 
   root.PRR_SETTINGS = { KEY, DEFAULTS, read, write, watch, track, setTrack };
 })(self);

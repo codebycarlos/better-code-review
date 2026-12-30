@@ -49,13 +49,13 @@ Only you see these, except **Resolved**, which resolves the conversation on GitH
 
 ## Say what should change
 
-Add annotations to your own pending comment or reply to say what should change. Select words in the comment, press the pencil, type what you want, then press Enter. One selection makes one annotation, and the words stay highlighted while you type. The comment is set to **Needs rewording**. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
+Add annotations to your own pending comment or reply to say what should change. Select words in the comment, press the pencil, type what you want, then press Enter. One selection makes one annotation, and the words stay highlighted while you type. Select a highlight to edit or delete its annotation. Only you and your agent see annotations.
 
 To annotate the whole comment, press the pencil beside its reactions. It replaces the annotations already there with one, and keeps what they say.
 
 With the keyboard, Tab to the comment and press Enter to choose sentences with the arrow keys, or press Cmd+A (Ctrl+A on Windows and Linux) to annotate the whole comment.
 
-Annotations go into **Copy prompt**, for one comment or all of them. They also go into [**Improve with AI**](#improve-with-ai), and [your agent](work-with-your-agent.md) can read them and rewrite the comment. After an AI suggestion, earlier annotations are still sent as feedback to keep following.
+Annotations go into **Copy prompt**, for one comment or all of them. They also go into [**Improve with AI**](#improve-with-ai), and [your agent](work-with-your-agent.md) can read them and rewrite the comment.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/annotations-dark.png">
@@ -114,14 +114,11 @@ Use GitHub's own **Submit review**. If you use statuses, a line tells you how ma
 
 This needs the [helper](getting-started.md#install-the-helper) and an AI adapter connected under **Your AI adapter** in Preferences.
 
-1. On a pending comment, select the three dots, then **Improve with AI**.
-2. Say what to change, for example "friendlier", or leave it empty.
-3. Read the suggestion, and edit it if you want.
-4. Press **Edit comment with this** (**Edit reply with this** on a reply), then **Update comment** or **Save** under GitHub's box.
+On a pending comment, select the three dots, then **Improve with AI**. To say what should change, [add annotations](#say-what-should-change) first.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/improve-dark.png">
-  <img src="../images/improve-light.png" width="800" alt="An AI suggestion under a comment, with Edit comment with this.">
+  <img src="../images/improve-light.png" width="800" alt="An AI suggestion under a comment.">
 </picture>
 
 On a comment with annotations, press the AI button beside the copy button, then **Improve**. It starts straight away using them.

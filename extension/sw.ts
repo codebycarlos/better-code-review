@@ -12,7 +12,7 @@ const KEEP = self.PRR_KEEP;
 const MAX_PAGES = 200;
 const KEEP_MS = 20000;
 const bad = (state: string, detail?: unknown) => ({ v: C.version, ok: false, state, detail: String(detail || '').slice(0, 200) });
-const recent = new Map<string, { at: number; reply: PrrPendingIds }>();           // owner/repo#pr@review -> {at, reply}: one gh read per 20 seconds, however often the page redraws
+const recent = new Map<string, { at: number; reply: any }>();                      // owner/repo#pr@review -> {at, reply}: one gh read per 20 seconds, however often the page redraws
 const earlier = new Map<string, { at: number; review: PrrEarlier | null }>();          // owner/repo#pr@key or owner/repo#pr#id -> {at, review}: an earlier review is read once and kept 5 minutes
 const EARLIER_KEEP_MS = 300000;
 const EARLIER_KEPT = 30;            // most earlier reviews kept at once
@@ -45,20 +45,28 @@ function pickedReview(list: any) {
   return list.reviews.find((r: any) => r && r.id === list.pick) || null;
 }
 
-// GitHub's ids for the findings' pending comments. Never fatal: without them the page is matched by marker, file, line and text.
-// `fresh` skips the 20-second keep: the side panel shows what GitHub holds now. `unavailable` says why the ids could not be read.
-// `others` are the pending comments whose marker names another review of the pull request, each with that review's key.
-async function pendingIds(msg: any, reviewId: string, caller: string, fresh?: boolean): Promise<PrrPendingIds> {
-  const key = msg.owner + '/' + msg.repo + '#' + msg.pr + '@' + reviewId;
+// The helper's answer about your pending comments, for the cards and for the AI review row: one gh read per 20 seconds, and one
+// for both when they ask at once. `fresh` skips the kept answer: the side panel and the row show what GitHub holds now.
+function pendingReply(fields: any, fresh: boolean | undefined, caller: string): Promise<any> {
+  const key = fields.owner + '/' + fields.repo + '#' + fields.pr + '@' + fields.review_id;
   const hit = recent.get(key);
-  if (!fresh && hit && Date.now() - hit.at < KEEP_MS) return hit.reply;
-  const reply = await callHost(C.op.PENDING_COMMENTS, { owner: msg.owner, repo: msg.repo, pr: msg.pr, review_id: reviewId, ...(fresh ? { fresh: true } : {}) }, caller);
+  if (!fresh && hit && Date.now() - hit.at < KEEP_MS) return Promise.resolve(hit.reply);
+  return shared(JSON.stringify(['pending', key, !!fresh, caller]), async () => {
+    const reply = await callHost(C.op.PENDING_COMMENTS, fields, caller);
+    if (reply.ok && !reply.unavailable) recent.set(key, { at: Date.now(), reply });
+    return reply;
+  });
+}
+
+// GitHub's ids for the findings' pending comments. Never fatal: without them the page is matched by marker, file, line and text.
+// `unavailable` says why the ids could not be read. `others` are the pending comments whose marker names another review of the
+// pull request, each with that review's key.
+async function pendingIds(msg: any, reviewId: string, caller: string, fresh?: boolean): Promise<PrrPendingIds> {
+  const reply = await pendingReply({ owner: msg.owner, repo: msg.repo, pr: msg.pr, review_id: reviewId, ...(fresh ? { fresh: true } : {}) }, fresh, caller);
   const comments = reply.ok && Array.isArray(reply.comments) ? reply.comments : [];
   const others = reply.ok && Array.isArray(reply.others) ? reply.others.filter((c: any) => c && typeof c.review === 'string') : [];
   const unavailable = reply.ok ? String(reply.unavailable || '') : String(reply.detail || reply.state || 'GitHub could not be read.');
-  const answer = { comments, others, unavailable: unavailable.slice(0, 200) };
-  if (reply.ok && !unavailable) recent.set(key, { at: Date.now(), reply: answer });
-  return answer;
+  return { comments, others, unavailable: unavailable.slice(0, 200) };
 }
 
 function withIds(findings: any[], comments: any[]) {
@@ -307,7 +315,7 @@ function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => voi
     // a tab that moves on still saves the words typed on the pull request it left: those stay in this browser
     if (caller === 'github' && msg.op !== C.op.COMMENT_SAVE && msg.op !== C.op.REPLY_DRAFT_SAVE && otherPage(msg.fields, sender)) { sendResponse(bad('refused', 'This tab shows another pull request.')); return false; }
     if (msg.op === C.op.SYNC_PULL) { sync(msg.fields || {}, caller).then(sendResponse); return true; }
-    sendOp(msg.op, msg.fields, caller).then((reply) => (caller === 'github' ? withAi(msg.op, reply) : reply))
+    (msg.op === C.op.PENDING_COMMENTS ? pendingReply(msg.fields || {}, msg.fields?.fresh === true, caller) : sendOp(msg.op, msg.fields, caller)).then((reply) => (caller === 'github' ? withAi(msg.op, reply) : reply))
       .then(sendResponse, (e) => sendResponse(bad('host-error', e)));
     return true;
   }

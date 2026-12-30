@@ -178,7 +178,7 @@ declare var PRR_REVIEWS: {
       if (root.PRR_SEEN) await root.PRR_SEEN.review(fields as PrrWhere, { id: got.output.id, state: 'running', findings: 0 }, true).catch(() => {});
       return { ok: true, started: true, id: got.output.id };
     }
-    return refused(got.state, got.state === 'off' ? 'AI review is switched off in Preferences.' : got.detail);
+    return refused(got.state, got.detail);
   }
 
   async function cancel(fields: PrrReviewFields): Promise<any> {

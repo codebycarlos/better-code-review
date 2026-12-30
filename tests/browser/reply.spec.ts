@@ -27,8 +27,8 @@ const draft = async (page: import('playwright').Page, value?: any) => {
 it('a draft waits in an editable box with its proof, and nothing is sent by drafting', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting');
   await draft(page);
-  assert.strictEqual(await box(page).inputValue(), 'It was addressed in bbbbbbb. The guard is in.');
-  assert.match(await panel(page).textContent(), /AI agrees with this comment\. See: bbbbbbb, src\/a\.ts line 12/);
+  assert.strictEqual(await box(page).inputValue(), 'The guard is in.');
+  assert.match(await panel(page).textContent(), /AI agrees with this comment\. See: bbbbbbb, src\/a\.ts/);
   assert.match(await panel(page).textContent(), /Not sent until you press Reply/);
   assert.doesNotMatch(await panel(page).textContent(), /Only you see this/);
   assert.strictEqual((await sends(page)).length, 0);

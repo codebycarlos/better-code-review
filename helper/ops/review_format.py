@@ -1,20 +1,9 @@
-#!/usr/bin/env python3
-"""Checks review files against docs/reviewer-contract.md. Needs Python 3.9 and nothing else.
-
-    python3 format/check_review.py FILE [FILE ...]
-    some-command | python3 format/check_review.py -
-
-Exit code: 0 when every file is right, 1 when one is wrong, 2 when it was called wrongly.
-A field this version does not know is a warning, not an error. --strict makes it an error.
-
-The program that shows reviews loads files with read_review(), so this command and that program always agree.
-"""
+"""The shared review format: what a saved review file must hold, and how one with mistakes is shown."""
 import json
 import re
-import sys
 from pathlib import Path
 
-SCHEMA = json.loads((Path(__file__).resolve().parent / "review.schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((Path(__file__).resolve().parents[2] / "format" / "review.schema.json").read_text(encoding="utf-8"))
 MAX_BYTES = 5 * 1024 * 1024
 KINDS = {"object": dict, "array": list, "string": str}
 NAMES = {"object": "an object", "array": "a list", "string": "text", "integer": "a whole number"}
@@ -140,10 +129,6 @@ def parse(raw):
     return review
 
 
-def read_review(raw):
-    return shown(parse(raw))
-
-
 def shown(review):
     """(review, left out) from a parsed file, changed in place to the way it is shown. Raises Unreadable.
 
@@ -177,30 +162,3 @@ def shown(review):
     for name in parts:
         review.pop(name, None)
     return review, left_out
-
-
-def main(argv):
-    strict = "--strict" in argv
-    names = [a for a in argv if a != "--strict"]
-    if not names or any(a.startswith("--") for a in names):
-        print(__doc__.strip(), file=sys.stderr)
-        return 2
-    failed = False
-    for name in names:
-        try:
-            raw = sys.stdin.buffer.read() if name == "-" else Path(name).read_bytes()
-            found = problems(parse(raw))
-        except (OSError, Unreadable) as err:
-            print("%s: wrong\n  %s" % (name, err))
-            failed = True
-            continue
-        errors = [p for p in found if strict or p[1] != "unknown"]
-        failed = failed or bool(errors)
-        print("%s: %s" % (name, "wrong" if errors else "right"))
-        for at, kind, message in found:
-            print("  %s%s %s" % ("" if (at, kind, message) in errors else "warning: ", place(at), message))
-    return 1 if failed else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))

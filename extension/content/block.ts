@@ -290,8 +290,8 @@ interface Prr {
     const rest = thread.filter((r) => r !== first && !(r.pending && !r.mine));
     const reply = !whole && row !== first;
     const convention = conventionOf(first);
-    // what you said should change, on each pending comment of yours marked Needs rewording
-    const wish = (r: PrrBlockRow) => (r.pending && r.mine && B.statusOf(data, r) === 'improve' && requested(data, r.node_id)) || '';
+    // what you said should change, on each annotated pending comment of yours
+    const wish = (r: PrrBlockRow) => (r.pending && r.mine && requested(data, r.node_id)) || '';
     return { id: reply ? row.id : first.id, request: wish(first), mine: !!first.mine, path: first.path, line: first.line, old: first.old, earlier: first.earlier, author: first.author, body: first.body || '',
       replies: rest.map((r) => ({ author: r.author, body: r.body || '', about: reply && r === row, pending: r.pending, request: wish(r) })), about: reply, convention: convention ? convention.title : '' };
   }
@@ -440,8 +440,6 @@ interface Prr {
       made = UI.annotate.build({ place, value: requested(data, key), save: async (text, was) => {
         const reply = await save(ctx, row, { request: text, request_was: was }) as PrrBlockReply & { conflict?: string };
         if (reply.conflict !== undefined) return { conflict: reply.conflict };
-        // an annotated comment needs rewording: that is what sends it to AI
-        if (reply.ok && text && B.statusOf(last.data!, row) !== 'improve') await saveStatus(ctx, row, 'improve');
         if (reply.ok) B.redraw();
         return reply.ok;
       } });
@@ -521,10 +519,7 @@ interface Prr {
       draft: () => PRR.reply.draft(row.node_id),
       check: () => PRR.reply.check(row.node_id),
       showCheck: () => PRR.reply.reopenCheck(row.node_id),
-      improve: async () => {
-        if (last.data && B.statusOf(last.data, row) !== 'improve') await saveStatus(ctx, row, 'improve');
-        PRR.ai.rewrite(row.node_id);
-      },
+      improve: () => PRR.ai.rewrite(row.node_id),
       copy: (k: PrrCopyKind) => B.copy(ctx, k, (fresh) => fresh.comments.filter((r) => r.node_id === row.node_id)),
       set: async (status: PrrStatusName | null) => {
         const reply = await saveStatus(ctx, row, status), key = row.thread || row.node_id;

@@ -37,7 +37,7 @@ class ReleaseTest(unittest.TestCase):
         providers = [p.relative_to(ROOT).as_posix() for name in ("claude",) for p in (ROOT / "helper" / "adapters" / name).rglob("*")
                      if p.is_file() and not {"tests", "conventions", "__pycache__"} & set(p.parts) and p.name not in ("README.md", ".DS_Store")]
         self.assertEqual(sorted(found + providers + ["LICENSE", "extension/manifest.json", "install", "helper/adapters/README.md"]
-                         + ["interface/" + name for name in ("INTERFACE.md", "check_adapter.py", "rules.py", "schema.json")]), sorted(RELEASE["FILES"]))
+                         + ["interface/" + name for name in ("INTERFACE.md", "schema.json")]), sorted(RELEASE["FILES"]))
         with tarfile.open(self.archive) as tar:
             self.assertEqual(tar.getnames(), list(RELEASE["FILES"]))
 

@@ -15,8 +15,7 @@ from ops import github_comments as gc
 NAME = "better-code-review"
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 LINE_MAX = 1024 * 1024
-INSTRUCTIONS = ("On a pending comment of the user's "
-                "marked improve (shown to them as Needs rewording), `change_request` is what the user says should change: follow it with update_pending_comment. "
+INSTRUCTIONS = ("On a pending comment of the user's, `change_request` is what the user says should change: follow it with update_pending_comment. "
                 "The user may name comments by number, such as \"#1 - address, 2 - reword\": match them to `number` in list_comments, "
                 "and write them to the user as #1. Never put such a number in a draft or a comment: only the user sees it, and GitHub links #1 to an issue. "
                 "They may also paste a comment's link: the owner, repo and pr are in it, and the whole link works as `id`.")
@@ -91,8 +90,9 @@ def shown(found, comment, entry, hunk=False):
     if comment.get("number"):
         out["number"] = comment["number"]
     # the user's own words, so outside the untrusted text
-    if comment["mine"] and comment["pending"] and value("status") == "improve" and value("request"):
-        out["change_request"] = value("request")
+    own_request = comment["mine"] and comment["pending"] and value("request")
+    if own_request:
+        out["change_request"] = own_request
     if hunk and comment.get("hunk"):
         out["untrusted_github_text"]["hunk"] = comment["hunk"]
     return out
@@ -178,10 +178,9 @@ def call(name, args):
         return {"comments": [shown(found, c, entries.get(c["node_id"], {})) for c in found["comments"]]}
     comment = find(key, found, args["id"])
     node = comment["node_id"]
-    if name in ("set_status", "set_resolved"):
+    if name == "set_resolved":
         if args["last_comment_id"] != latest(found, comment):
             raise Refused("There is a newer reply. Read the comment again.")
-    if name == "set_resolved":
         thread, wanted, was = comment["thread"], args["resolved"], comment["resolved"]
         if not thread:
             raise Refused("This comment has no conversation to resolve.")
@@ -207,12 +206,7 @@ def call(name, args):
         wanted = args["status"]
         if wanted not in ("none", "draft") + shared.STATUSES:
             raise Refused("Unknown status.")
-        if comment["resolved"]:
-            raise Refused("The conversation is resolved. Reopen it with set_resolved first.")
-
         note = args.get("change_request")
-        if note is not None and not (comment["mine"] and comment["pending"]):
-            raise Refused("Only your user's own pending comments say what should change.")
         if note is not None and not shared.valid("request", note):
             raise Refused("That is too long.")
 

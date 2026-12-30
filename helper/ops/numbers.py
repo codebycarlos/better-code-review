@@ -5,9 +5,8 @@ twice: the entry of a deleted comment stays, and `next` only goes up. A file tha
 """
 import json
 import os
-import tempfile
 
-from ops import HostError, shared
+from ops import HostError, shared, store
 
 
 def path_of(base, key):
@@ -44,10 +43,7 @@ def write(base, key, following, given):
     data = json.dumps({"schema": 1, "next": following, "numbers": given}).encode("utf-8")
     if len(data) > shared.FILE_MAX:
         return False
-    fd, temp = tempfile.mkstemp(dir=base, prefix=".tmp-")    # 0600
-    with os.fdopen(fd, "wb") as f:
-        f.write(data)
-    os.replace(temp, path)
+    store.write_bytes(path, data)
     return True
 
 

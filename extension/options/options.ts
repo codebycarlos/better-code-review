@@ -3,7 +3,7 @@
 // Text from the helper or a review reaches the page only through textContent.
 'use strict';
 type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
-type OptFeature = 'improve' | 'draft_reply' | 'check_ai' | 'hide_copilot'
+type OptFeature = 'hide_copilot'
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; signed_in?: boolean
   tools?: { gh?: boolean; python3?: boolean }
@@ -19,13 +19,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   const el = PRR.el;
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
   const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
-  const AI_FEATURES = ['improve', 'draft_reply', 'check_ai'] as const;
-  const SWITCHES: OptFeature[] = [...AI_FEATURES, 'hide_copilot'];
-  const FEATURES = {
-    improve: ['improve', 'Improve with AI'],
-    draft_reply: ['reply', 'Draft reply with AI'], check_ai: ['check', 'Check changes with AI']
-  } as const;
-  const offered = (id: typeof AI_FEATURES[number]) => !self.PRR_AI_OFFERS || self.PRR_AI_OFFERS.jobs.includes(FEATURES[id][0]);
+  const SWITCHES: OptFeature[] = ['hide_copilot'];
   const REPO = 'https://github.com/codebycarlos/better-code-review';
   const HELPER_GUIDE = REPO + '/blob/main/docs/guides/getting-started.md#install-the-helper';
   // the AIs the helper can run, with what each needs
@@ -77,31 +71,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     for (let fold = heading.closest('details'); fold; fold = fold.parentElement!.closest('details')) fold.open = true;
     heading.scrollIntoView();
     heading.focus({ preventScroll: true });
-  }
-
-  // whether the connected AI can run, as your-ai.js says
-  let connected = false;
-
-  // a feature the connected AI does not offer can't be switched, and keeps what was saved
-  function features() {
-    const can = AI_FEATURES.filter(offered);
-    const some = can.length < AI_FEATURES.length;
-    AI_FEATURES.forEach((id) => {
-      $(id).disabled = !offered(id);
-      const why = id + '-why';
-      if (offered(id)) $(id).removeAttribute('aria-describedby'); else $(id).setAttribute('aria-describedby', why);
-      $(why).textContent = offered(id) ? '' : self.PRR_AI_OFFERS!.name + ' doesn\u2019t offer this.';
-      $(why).hidden = offered(id);
-    });
-    $('all_ai').disabled = !can.length;
-    $('all_ai').checked = can.length > 0 && can.every((id) => saved[id]);
-    const on = can.filter((id) => saved[id]).map((id) => FEATURES[id][1]);
-    $('features-form').hidden = !connected;
-    $('features-later').hidden = connected;
-  }
-
-  function values() {
-    features();
   }
 
   // what has just been done, under the section that did it. A problem that stays is written where it is instead
@@ -377,7 +346,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     if (problem) { $('link').focus(); return; }
     await SETTINGS.write({ editor, link });
     Object.assign(saved, { editor, link });
-    values();
     done($('editor-save'), 'Saved', 'editor');
   }
 
@@ -407,27 +375,13 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     SWITCHES.forEach((id) => { $(id).checked = saved[id]; });
     linkRow();
     PROMPT_LIST.fill(saved.prompts);
-    values();
   }
 
   async function saveFeature(event: Event) {
     const box = event.target as HTMLInputElement, { id, checked } = box;
     await SETTINGS.write({ [id]: checked });
     (saved as unknown as Record<string, unknown>)[id] = checked;
-    values();
     self.PRRUI.banner.show('Saved.', 'success', box.closest<HTMLElement>('.opt-panel')!);
-  }
-
-  // one write for all of them, so GitHub's tabs change once
-  async function saveAllAi() {
-    const on = $('all_ai').checked;
-    const can = AI_FEATURES.filter(offered);
-    const changes = Object.fromEntries(can.map((id) => [id, on]));
-    await SETTINGS.write(changes);
-    Object.assign(saved, changes);
-    can.forEach((id) => { $(id).checked = on; });
-    values();
-    banner('Saved.', 'success', 'features');
   }
 
   // saved somewhere else while this page is open: fields nobody has typed in follow
@@ -442,7 +396,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       $('link').value = now.link;
       linkRow();
     }
-    values();
   }
 
   function replayTour() {
@@ -457,7 +410,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     fill();
     if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes[SETTINGS.KEY]) refresh(); });
     // your-ai.js may have answered already
-    const heard = () => { connected = self.PRR_AI_STATE === 'ready'; values(); checklist(); };
+    const heard = () => checklist();
     document.addEventListener('prr:ai', heard);
     document.addEventListener('prr:allowed', afterAllowed);
     heard();
@@ -480,7 +433,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     window.addEventListener('hashchange', asked);
     $('helper-allow').addEventListener('click', allowHelper);
     SWITCHES.forEach((id) => $(id).addEventListener('change', saveFeature));
-    $('all_ai').addEventListener('change', saveAllAi);
     $('editor').addEventListener('change', chooseEditor);
     $('delete-data').addEventListener('click', deleteData);
     const savers: Record<string, (event: Event) => unknown> = { editor: saveEditor };

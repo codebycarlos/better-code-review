@@ -28,7 +28,7 @@ Only if you add the helper or an AI:
 | AI reviews | `~/.local/share/ai-pr-review/reviews/`, or `~/.local/share/better-code-review/` for the Claude Code adapter | Until you delete them |
 | AI suggestions for comments, and two backups made by `./install` | `~/.local/share/ai-pr-review/` | See below |
 | Where your copies of a repository are, once you use **Open in editor** | `~/.local/state/ai-pr-review/cache/` | Until you delete it. It is looked up again after a week |
-| Records of AI review runs and of replies you sent | `~/.local/state/ai-pr-review/` | Until you delete them. Reply records older than 7 days go when you next reply |
+| Records of AI review runs | `~/.local/state/ai-pr-review/` | Until you delete them |
 
 An AI suggestion older than 24 hours is deleted the next time an AI job starts or is read. If you stop using AI, old files stay until you delete them.
 
@@ -61,10 +61,10 @@ Without a press, a connected program is asked what it can do and, if it makes AI
 | Button | What it sends |
 |---|---|
 | Run AI review | Your review request and the pull request's address. Your AI runs as you set it up, so what it reads and sends depends on your settings |
-| Improve with AI | The comment, your annotations, what you type in the request box and the [Make it sound human](settings.md#make-it-sound-human) prompt. The Claude Code adapter adds the changed code, read with `gh` |
+| Improve with AI | The comment, your annotations and the [Make it sound human](settings.md#make-it-sound-human) prompt. The Claude Code adapter adds the changed code, read with `gh` |
 | Draft reply with AI, Check changes with AI | The thread with usernames and the pull request's address. The Claude Code adapter then adds the changes and commits, read with `gh`. Draft reply also sends the notes you typed in the reply box and that prompt. With the helper's AI command, both send the code and commit messages too |
 
-You can [turn off](settings.md#ai-features) every one except AI review, and disconnect your AI under **Your AI adapter**.
+You can disconnect your AI under **Your AI adapter**.
 
 **Copy prompt** only copies text.
 

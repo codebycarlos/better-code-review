@@ -80,6 +80,6 @@ This also needs the helper and an AI. After you push, open the **Copy prompt** m
 | Message | What to do |
 |---|---|
 | You have a pending review, so nothing was sent. | Submit or discard your review first |
-| GitHub did not answer, and the reply is not in the thread. | Press **Check and send**. It checks the thread first, so you do not reply twice |
-| We could not confirm it was sent. | Choose **See the thread**, or press **Check and send** |
+| GitHub did not answer. | Check the thread before you send it again |
+| We could not confirm it was sent. | Check the thread before you try again |
 | GitHub refused the reply, so nothing was sent. | Check that you can comment on this pull request |

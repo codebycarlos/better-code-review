@@ -15,12 +15,10 @@ declare var PRR_PROVIDER: {
   'use strict';
   const SCHEMA = root.PRR_SCHEMA, RULES = root.PRR_RULES;
   const CONNECTION = 'prr.ai', HELLO = 'prr.ai.hello', JOBS = 'prr.ai.jobs';
-  const HELLO_MS = 60000, AT_ONCE = 3, KEPT = 10;
+  const HELLO_MS = 60000, KEPT = 10;
   const FAILED_MS = 2000;                 // a failed check is asked again soon, so that Try again can work
   const LONG = ['improve', 'reply', 'check'];
-  const LIMITED = ['improve', 'reply', 'check'];
   const KNOWN = ['review', 'review_since', 'reviews', 'stop'].concat(LONG);
-  const SETTING = { improve: 'improve', reply: 'draft_reply', check: 'check_ai' };
   const WORDS: Record<string, string> = {
     none: 'No AI is connected.',
     permission: 'Chrome has not allowed the connection. Connect again in Preferences.',
@@ -32,7 +30,6 @@ declare var PRR_PROVIDER: {
     unsupported: 'The connected AI does not do this.',
     cancelled: 'Cancelled.',
     lost: 'The answer was lost when the extension restarted. Ask again.',
-    off: 'This AI action is switched off in Preferences.',
     'bad-message': 'The request could not be built.',
     'not-allowed': 'This page may not ask for that.'
   };
@@ -71,14 +68,13 @@ declare var PRR_PROVIDER: {
     const error = reply.error;
     if (reply.ok !== false || !error || typeof error.code !== 'string' || typeof error.message !== 'string' || !error.message) return no('form');
     const state = ['unsupported', 'version', 'setup', 'missing'].includes(error.code) ? error.code : 'failed';
-    const said = RULES.invisible(error.message) ? '' : Array.from(error.message).slice(0, 200).join('');
+    const said = Array.from(error.message).slice(0, 200).join('');
     return no(state, said || WORDS[state] || 'The AI could not do this.');
   }
 
   // One job, one port, one answer. Closing the port is how a job is cancelled. `held.cancel` is set while it runs.
   function exchange(id: string, job: string, input: any, held?: PrrJobRecord) {
-    const times = SCHEMA.jobs[job];
-    const seconds = input.comments && input.comments.length > 1 ? times.seconds_for_several! : times.seconds;
+    const seconds = SCHEMA.jobs[job].seconds;
     return new Promise<PrrJobResult>((resolve) => {
       let port: chrome.runtime.Port | null = null, timer: ReturnType<typeof setTimeout> | null = null, done = false;
       const finish = (reply: PrrJobResult) => {
@@ -96,7 +92,7 @@ declare var PRR_PROVIDER: {
           finish(got);
         });
         port.onDisconnect.addListener(() => finish(disconnected(String((chrome.runtime.lastError || (port as chrome.runtime.Port & { error?: { message?: string } }).error || {}).message || ''))));
-        timer = setTimeout(() => finish(no('timeout')), seconds * 1000);
+        if (seconds) timer = setTimeout(() => finish(no('timeout')), seconds * 1000);
         if (held) held.cancel = () => finish(no('cancelled'));
         port.postMessage({ ai: id, interface: SCHEMA.interface, job, input });
       } catch (e) { finish(no('crash')); }
@@ -172,8 +168,7 @@ declare var PRR_PROVIDER: {
 
   // ---- long jobs: answered at once with a job id, then asked about, so a closed tab loses nothing
   const live = new Map<string, PrrJobRecord>();      // job id -> the record, while this service worker holds it
-  const queue: PrrJobRecord[] = [];
-  let running = 0, writing = Promise.resolve(), count = 0;
+  let writing = Promise.resolve(), count = 0;
 
   const stored = async (): Promise<Record<string, PrrJobRecord>> => (chrome.storage.session ? (await get(chrome.storage.session, JOBS)) || {} : {});
   function save(record: PrrJobRecord) {
@@ -200,20 +195,12 @@ declare var PRR_PROVIDER: {
     if (chrome.storage.session && written) live.delete(record.job);
   }
 
-  function next() {
-    while (queue.length && running < AT_ONCE) start(queue.shift()!);
-  }
-
   function start(record: PrrJobRecord) {
-    const limited = LIMITED.includes(record.name);
-    if (limited) running++;
     record.state = 'running';
     save(record);
     exchange(record.ai!, record.name, record.input, record).then(async (result) => {
-      if (limited) running--;
       if (result.state === 'unsupported') await hello(true);
       await finish(record, result);
-      next();
     });
   }
 
@@ -224,20 +211,16 @@ declare var PRR_PROVIDER: {
       if (tab !== undefined && !same.tabs!.includes(tab)) same.tabs!.push(tab);
       return same;
     }
-    const record: PrrJobRecord = { job: Date.now().toString(36) + '-' + (++count), name, ai, pr: input.pr.url, keys: (input.comments || []).map((c: any) => c.key), state: 'waiting', at: Date.now(), input, signature, tabs: tab === undefined ? [] : [tab] };
+    const record: PrrJobRecord = { job: Date.now().toString(36) + '-' + (++count), name, ai, pr: input.pr.url, keys: (input.comments || []).map((c: any) => c.key), state: 'running', at: Date.now(), input, signature, tabs: tab === undefined ? [] : [tab] };
     live.set(record.job, record);
-    save(record);
-    if (!LIMITED.includes(name)) start(record);
-    else { queue.push(record); next(); }
+    start(record);
     return record;
   }
 
   function cancel(record: PrrJobRecord) {
-    const at = queue.indexOf(record);
-    if (at >= 0) { queue.splice(at, 1); finish(record, no('cancelled')); } else if (record.cancel) record.cancel();
+    if (record.cancel) record.cancel();
   }
   function cancelAll() {
-    for (const record of queue.splice(0)) finish(record, no('cancelled'));
     for (const record of live.values()) if (record.state === 'running' && record.cancel) record.cancel();
   }
 
@@ -264,7 +247,6 @@ declare var PRR_PROVIDER: {
 
   async function inputFor(job: string, given: any): Promise<{ refused: PrrJobResult; input?: undefined } | { refused?: undefined; input: Record<string, any> }> {
     const held: Record<string, any> = await root.PRR_SETTINGS.read();
-    if (SETTING[job as keyof typeof SETTING] && !held[SETTING[job as keyof typeof SETTING]]) return { refused: no('off') };
     const pr = pick(given && given.pr, ['url', 'head_sha']);
     const input: Record<string, any> = { pr };
     if (job === 'review') {
@@ -280,7 +262,7 @@ declare var PRR_PROVIDER: {
       }
     }
     if (job === 'stop') Object.assign(input, pick(given, ['id']));
-    if (LIMITED.includes(job)) {
+    if (LONG.includes(job)) {
       input.comments = Array.isArray(given && given.comments) ? given.comments.map(commentOf) : [];
       if (new Set(input.comments.map((c: any) => c.key)).size !== input.comments.length) return { refused: no('bad-message') };
       if (job === 'improve' || job === 'reply') Object.assign(input, pick(given, ['request']));

@@ -1,16 +1,14 @@
-"""The three comment jobs: one call each, for one comment or many, with no tools."""
+"""The three comment jobs: one call each, for one comment or many."""
 import json
-import tempfile
 
-import checks
 import pulls
-from common import NAME, VERSION, claude_args, run_claude, structured
+from common import NAME, VERSION, Failure, ask
 
-SETTINGS = {"disableAllHooks": True}
+ANSWERS = ("addressed", "partly", "not_addressed", "unsure")
 
 
-def text(limit=None):
-    return dict({"type": "string"}, **({"maxLength": limit} if limit else {}))
+def text():
+    return {"type": "string"}
 
 
 def shape(required, **properties):
@@ -28,19 +26,50 @@ def comments_schema(job, keys):
     fields = {"key": {"enum": keys}, "text": text()}
     required = ["key", "text"]
     if job == "reply":
-        fields.update(view={"enum": ["agrees", "disagrees", "unsure"]}, note=text(300), proof=rows(PROOF, maxItems=10))
+        fields.update(view={"enum": ["agrees", "disagrees", "unsure"]}, note=text(), proof=rows(PROOF, maxItems=10))
         required += ["view", "proof"]
     if job == "check":
-        fields.update(answer={"enum": list(checks.ANSWERS)}, proof=rows(PROOF, maxItems=10))
+        fields.update(answer={"enum": list(ANSWERS)}, proof=rows(PROOF, maxItems=10))
         required += ["answer", "proof"]
     return shape(["results"], results=rows(shape(required, **fields), minItems=len(keys), maxItems=len(keys)))
 
 
-def call(prompt, given, schema, timeout):
-    """The prompt is the one in Preferences. The input holds only data."""
-    args = claude_args("", SETTINGS, schema) + ["--system-prompt", prompt]
-    with tempfile.TemporaryDirectory() as empty:
-        return structured(*run_claude(args, json.dumps(given, ensure_ascii=False), empty, timeout))
+def placed(proof, commits):
+    """The proof with its line numbers, where the quote is found in that commit."""
+    out = dict(proof)
+    commit = next((c for c in commits if c["sha"] == proof.get("sha")), None)
+    quote = proof.get("quote")
+    where = pulls.locate(commit["files"], proof.get("path"), quote) if commit and isinstance(quote, str) else None
+    if where and where[0]:
+        out["line"] = where[0]
+        if where[1] != where[0]:
+            out["end_line"] = where[1]
+    return out
+
+
+def comment_results(job, raw, comments, commits, name):
+    """One result for each comment asked about, as the agent wrote it. A missing or unknown key fails the whole job."""
+    asked = [c["key"] for c in comments]
+    results = raw.get("results")
+    if not isinstance(results, list):
+        raise Failure("%s: results is missing." % name)
+    seen = {}
+    for n, result in enumerate(results):
+        key = result.get("key") if isinstance(result, dict) else None
+        if key not in asked or key in seen:
+            raise Failure("%s: results[%d].key is missing, unknown or repeated." % (name, n))
+        seen[key] = result
+    if len(seen) != len(asked):
+        raise Failure("%s: results is missing a key that was asked for." % name)
+    out = []
+    for key in asked:
+        one = {k: v for k, v in seen[key].items() if k in ("key", "text", "note", "view", "answer") and v != ""}
+        one["text"] = str(seen[key].get("text", "")).strip()
+        proof = [placed(p, commits) for p in seen[key].get("proof") or []]
+        if proof:
+            one["proof"] = proof
+        out.append(one)
+    return out
 
 
 def comments(job, given):
@@ -66,5 +95,7 @@ def comments(job, given):
             room -= len(body)
             listed.append({"sha": one["sha"], "title": one["title"], "diff": body if room >= 0 else "(too large to show)"})
         sent["commits"] = listed[::-1]
-    raw = call(given["instructions"], sent, comments_schema(job, [c["key"] for c in asked]), 170 if len(asked) == 1 else 570)
-    return {"results": checks.comment_results(job, raw, asked, commits, "%s %s, %s" % (NAME, VERSION, job))}
+    # the prompt is the one in Preferences; the input holds only data
+    raw = ask(json.dumps(sent, ensure_ascii=False), comments_schema(job, [c["key"] for c in asked]),
+              ["--system-prompt", given["instructions"]])
+    return {"results": comment_results(job, raw, asked, commits, "%s %s, %s" % (NAME, VERSION, job))}

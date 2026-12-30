@@ -35,7 +35,7 @@ A failed reply has a `state` from this table and a `detail` of at most 200 chara
 | `not-allowed` | The request is not open to this [`caller`](#rules-for-the-helper-requests), or a GitHub tab asked before the person agreed to turn the extension on |
 | `finding-missing` | The review has no finding with that id. Nothing sends it now |
 | `no-place` | The finding has no file and line. Nothing sends it now |
-| `refused` | The AI action is switched off, or the tab shows another pull request |
+| `refused` | The tab shows another pull request |
 | `head-moved` | The pull request has new commits since the review. Nothing sends it now |
 | `github` | `gh` could not reach GitHub or is signed out |
 
@@ -168,7 +168,7 @@ In the comment's three-dot menu, while it is open: `Improve with AI` (your pendi
 | Call | What it does |
 |---|---|
 | `PRRUI.submitCheck.help({own})` | Builds the row above the review box: `{root, press, hint, copy, status, note}` |
-| `PRR.ai.open(p, kind)` | Opens the box for `improve`, if that feature is on. `p` is a comment on the page, its row or its node id |
+| `PRR.ai.open(p, kind)` | Opens the box for `improve`, if AI can be used. `p` is a comment on the page, its row or its node id |
 | `PRR.block.redrawBar()` | Draws the whole bar again |
 | `PRR.pageActions.track()` | Draws the bar's progress and arrows again |
 | `PRR.pageActions.focus()` | Puts the focus on the top Copy prompt button, when there is one |
@@ -203,9 +203,9 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 | `pr_comments` | `owner`, `repo`, `pr` | `viewer`, `author`, `own` (the pull request is yours), `state` (lower case), `threads[]` (see [Conversations](#conversations)), `comments[]` (every review and issue comment: `id`, `node_id`, `author`, `mine`, `pending`, `created_at`, `body`, `ai` (your own comment with our hidden mark), `review` and `finding` (from that mark), `hunk` (the end of its diff hunk), `number` (kept on this computer for this pull request, never given to another comment; missing when it could not be saved or the helper is older), `thread`, `resolved`, `path`, `line`, `earlier` (`line` is the original one), `old` (the left side), `outdated`). Past 600 000 bytes a comment has `body_cut: true` in place of `body`, and `truncated` counts them. When GitHub could not be read: `unavailable`. The worker adds `data` (what you keep, by `node_id`) |
 | `pr_files` | `owner`, `repo`, `pr` | `head` and `files[]` of `{path, state, additions, deletions}`: every changed file, in GitHub's order, with your own **Viewed** mark (`viewed`, `unviewed`, or `changed` for a file that changed after you marked it). Or only `unavailable` (a reason), when GitHub could not be read or the list is not whole |
 | `comment_update` | `owner`, `repo`, `pr`, `node_id`, `text`, `seen` | Edits one of the viewer's own pending comments of this pull request in place, only while GitHub still holds `seen`, keeps the hidden mark, reads it back and leaves the status as it is. `updated: true` with `body` (and `message` when the review was submitted at that moment), or `updated: false` with `reason` (`changed`, `submitted`, `gone`, `elsewhere`, `not-yours` or `newer`) and `message`. A second identical request writes nothing. `github` as a failed reply when GitHub could not be reached |
-| `reply_send` | `owner`, `repo`, `pr`, `comment_id`, `last_id`, `text` (at most 65 000 characters), `request_id`, optional `last_body` | Posts one reply in the thread. `sent: true` with `reply_id`, `node_id`, `url`, `thread`, `where` (`thread`, `pending`, `elsewhere`, `unchecked`), `reused`, `message`, and `thread_nodes` (the node ids of the thread) when `where` is `thread`, or `sent: false` with `reason` (`used-id`, `unknown`, `not-found`, `changed`, `pending-review`, `github`, `rejected`) and `message`. Never sends again by itself |
+| `reply_send` | `owner`, `repo`, `pr`, `comment_id`, `text` (at most 65 000 characters) | Posts one reply in the thread. `sent: true` with `reply_id`, `node_id`, `url`, `thread`, `where` (`thread`, `pending`, `elsewhere`, `unchecked`), `message`, and `thread_nodes` (the node ids of the thread) when `where` is `thread`, or `sent: false` with `reason` (`not-found`, `pending-review`, `github`) and `message`. Never sends again by itself |
 | `reply_facts` | `owner`, `repo`, `pr`, `comment_ids` (10 at most) | `head`, `viewer`, `repo`, `pr`, `facts` by comment id: the commits since the comment, which change its line or file, and the code near it, or `missing` with the reason |
-| `since_check` | `owner`, `repo`, `pr`, `comment_ids` (100 at most) | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and the worker's `since_command` (the connected AI can review from a commit). `comment_ids` may be empty |
+| `since_check` | `owner`, `repo`, `pr`, `comment_ids` | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `changed`, `history_changed`, `made_at`, `newer_commits`, `newer_reply`, and the worker's `since_command` (the connected AI can review from a commit). `comment_ids` may be empty |
 | `sync.push` | `owner`, `repo`, `pr`, `entries` by comment node id: `{updated_at, fields}`, where `fields` holds `status`, `seen_id` or `draft` as `{v, at, was}` | Writes your changes to the shared copy the AI agent reads. The newest `at` wins for each field, and a draft written without seeing the kept one is joined to it |
 | `sync.pull` | `owner`, `repo`, `pr` | `entries` in the same shape, each field with `by` (`you` or `agent`), and `more` when not all of them fitted |
 

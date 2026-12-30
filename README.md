@@ -122,7 +122,7 @@ The [feature matrix](docs/feature-matrix.md) has every feature. The features bel
 
 ### Your comment is correct but reads badly
 
-[Improve with AI](docs/guides/checking-comments.md#improve-with-ai) suggests a rewording under the comment. Nothing changes until you accept it.
+[Improve with AI](docs/guides/checking-comments.md#improve-with-ai) suggests a rewording under the comment.
 
 <p align="center">
 <picture>
@@ -134,7 +134,7 @@ The [feature matrix](docs/feature-matrix.md) has every feature. The features bel
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/improve-dark.png">
-  <img src="docs/images/readme/improve-light.png" width="880" alt="An AI suggestion under a pending comment, with a box for how to rewrite it and a button, Edit comment with this.">
+  <img src="docs/images/readme/improve-light.png" width="880" alt="An AI suggestion under a pending comment.">
 </picture>
 </p>
 

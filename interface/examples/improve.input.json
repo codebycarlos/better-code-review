@@ -1,7 +1,0 @@
-{
-  "pr": {"url": "https://github.com/acme/app/pull/12"},
-  "instructions": "Rewrite the comment so it is easier to read. Keep its meaning.",
-  "comments": [
-    {"key": "a", "thread": [{"author": "sam", "mine": true, "body": "Nitpick:   should `total`  be reset   here?"}]}
-  ]
-}

@@ -19,17 +19,13 @@ Who may call it (the CALLERS table): a GitHub tab (`caller` "github") and the ex
 """
 import hashlib
 import json
-import os
 import re
-import shutil
-import subprocess
 import time
 
 from ops import SHA, HostError
-from ops import pull, store
+from ops import github, pull, store
 
 CALLERS = {"pr_checks": ("github", "extension")}
-TIMEOUT = 20
 TTL = 60
 CHECKS_MAX = 150
 RUNS_LOOKED_AT = 40
@@ -49,22 +45,8 @@ def allowed(msg, op):
         raise HostError("not-allowed", "%s is not open to this caller." % op)
 
 
-def run_gh(args):
-    """(stdout, first line of stderr, exit code). Raises RuntimeError when gh cannot start at all."""
-    path = pull.search_path()
-    exe = shutil.which("gh", path=path)
-    if not exe:
-        raise RuntimeError("gh is not installed")
-    try:
-        done = subprocess.run([exe] + args, capture_output=True, text=True, timeout=TIMEOUT, stdin=subprocess.DEVNULL, env=dict(os.environ, PATH=path))
-    except (OSError, subprocess.SubprocessError) as err:
-        raise RuntimeError("gh did not answer: %s" % type(err).__name__)
-    line = (done.stderr.strip().splitlines() or [""])[0]
-    return done.stdout, line[:160], done.returncode
-
-
 def gh_json(args):
-    out, line, code = run_gh(args)
+    out, line, code = github.run(args)
     if code != 0:
         raise RuntimeError(line or "gh failed")
     try:
@@ -96,14 +78,9 @@ def cache_read(name, key, ttl=None):
 
 
 def cache_write(name, key, reply):
-    path = cache_file(name, key)
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = str(path) + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as handle:
-            json.dump({"at": time.time(), "reply": reply}, handle)
-        os.replace(tmp, path)
-    except OSError:
+        store.write_atomic(cache_file(name, key), {"at": time.time(), "reply": reply})
+    except (OSError, UnicodeError):
         pass
 
 
@@ -245,7 +222,7 @@ def read_checks(slug, pr):
         head = str(info.get("headRefOid") or "")
         out["head"] = head if SHA.fullmatch(head) else ""
 
-        stdout, line, _ = run_gh(["pr", "checks", pr, "--repo", slug, "--json", "name,state,bucket,link,workflow"])
+        stdout, line, _ = github.run(["pr", "checks", pr, "--repo", slug, "--json", "name,state,bucket,link,workflow"])
         try:
             raw = json.loads(stdout)
         except ValueError:

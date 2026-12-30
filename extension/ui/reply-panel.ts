@@ -1,7 +1,7 @@
 // The parts of replying and of coming back to a review. No state is kept here.
 // draft(state, on), check(state, on), points(list, on). `on.send(event)` gets the press itself, so that only a real one sends.
-interface PrrReplyProblem { tone?: string; text: string; unconfirmed?: boolean; url?: string | null; changed?: boolean; retry?: string | null; prefs?: boolean }
-interface PrrReplyAi { view: string; proof: { sha: string; path: string; start?: number | null; url?: string | null }[]; unchanged?: boolean; why?: string | null; note?: string | null }
+interface PrrReplyProblem { tone?: string; text: string; retry?: string | null; prefs?: boolean }
+interface PrrReplyAi { view: string; proof: { sha: string; path: string; start?: number | null; url?: string | null }[]; why?: string | null; note?: string | null }
 interface PrrDraftState {
   running?: boolean;
   improving?: boolean;
@@ -26,7 +26,7 @@ interface PrrDraftOn {
   undo(): void;
   prefs?(): void;
 }
-interface PrrCheckState { running?: boolean; problem?: PrrReplyProblem | null; answer?: { answer: string; why?: string | null; sha: string; old?: boolean } | null; unchanged?: boolean; folded?: boolean }
+interface PrrCheckState { running?: boolean; problem?: PrrReplyProblem | null; answer?: { answer: string; why?: string | null; sha: string; old?: boolean } | null; folded?: boolean }
 interface PrrPoint { where: string; title: string }
 interface PrrReplyPanel {
   draft(state: PrrDraftState, on: PrrDraftOn): HTMLDivElement;
@@ -65,14 +65,14 @@ interface PrrUi { replyPanel: PrrReplyPanel }
         const words = p.sha.slice(0, 7) + ', ' + p.path + (p.start ? ' line ' + p.start : '');
         line.append(p.url ? link(p.url, words) : words);
       });
-    } else if (ai.unchanged) line.append(' No commit has changed this code since the comment.');
+    }
     return line;
   }
 
   // `code` between backticks is drawn as code
   const coded = (text: string) => text.split(/`([^`\n]+)`/).map((piece, i) => (i % 2 ? el('code', {}, piece) : piece));
 
-  // {running, improving, undo, text, ai: {view, proof, unchanged, why, note} | null, problem, sending, sent: {message, url} | null, canDraft}
+  // {running, improving, undo, text, ai: {view, proof, why, note} | null, problem, sending, sent: {message, url} | null, canDraft}
   function draft(state: PrrDraftState, on: PrrDraftOn) {
     const titleId = id('prr-reply'), noteId = id('prr-reply');
     const box = el('div', { class: 'prr-note prr-ai prr-reply' + (state.sent ? ' prr-reply-sent' : ''), role: 'group', 'aria-labelledby': titleId });
@@ -90,57 +90,52 @@ interface PrrUi { replyPanel: PrrReplyPanel }
       if (!state.text) return box;
     }
     if (state.ai) {
-      if (state.ai.view !== '' || state.ai.proof.length || state.ai.unchanged) box.append(proofLine(state.ai));
+      if (state.ai.view !== '' || state.ai.proof.length) box.append(proofLine(state.ai));
       if (state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded(state.ai.why)));
       if (state.ai.note && state.ai.note !== state.ai.why) box.append(el('p', { class: 'prr-muted' }, ...coded('Note from AI: ' + state.ai.note)));
     }
-    const unconfirmed = !!state.problem && !!state.problem.unconfirmed;
     if (state.problem) box.append(problem(state.problem, on.prefs));
-    if (unconfirmed && state.problem!.url) box.append(el('p', { class: 'prr-help' }, link(state.problem!.url, 'See the thread')));
     const area = UI.textbox.build({ labelledby: titleId, describedby: noteId, placeholder: state.canDraft ? 'Write your reply, or notes for the AI.' : 'Write your reply', value: state.text || '' });
     area.field.dataset.at = 'text';
     const off = () => !!state.sending || !area.field.value.trim();
-    const send = button(state.sending ? 'Sending' : unconfirmed ? 'Check and send' : state.problem && state.problem.changed ? 'Reply anyway' : 'Reply', 'send', (event) => on.send(event, send), 'primary');
+    const send = button(state.sending ? 'Sending' : 'Reply', 'send', (event) => on.send(event, send), 'primary');
     UI.kit.off(send, off());
     area.field.addEventListener('input', () => on.text(area.field.value));
     // on the box, so that it still works for a field kept from the last drawing
     box.addEventListener('input', (event) => { UI.kit.off(send, !!state.sending || !(event.target as HTMLTextAreaElement).value.trim()); });
-    if (state.sending || state.improving || unconfirmed) area.field.readOnly = true;
+    if (state.sending || state.improving) area.field.readOnly = true;
     box.append(area.root);
     const idle = state.canDraft && !state.running;
     const busy = { 'aria-disabled': state.sending ? 'true' : null };
-    const changed = !!state.problem && !!state.problem.changed;
     const remove = !state.running && (state.text || state.ai) ? button('Delete draft', 'remove', () => on.remove(), null, Object.assign({}, busy)) : null;
     if (remove) remove.classList.add('prr-remove');
-    const retry = state.problem && !changed ? state.problem.retry : null;
-    const improve = idle && state.canImprove && !unconfirmed ? button(retry === 'improve' ? 'Try again' : 'Improve with AI', 'improve', () => on.improve(), null, { 'aria-disabled': off() ? 'true' : null }) : null;
+    const retry = state.problem ? state.problem.retry : null;
+    const improve = idle && state.canImprove ? button(retry === 'improve' ? 'Try again' : 'Improve with AI', 'improve', () => on.improve(), null, { 'aria-disabled': off() ? 'true' : null }) : null;
     if (improve) box.addEventListener('input', (event) => { UI.kit.off(improve, !!state.sending || !(event.target as HTMLTextAreaElement).value.trim()); });
-    const drafting = state.ran || unconfirmed ? 'Draft again with AI' : 'Draft with AI';
-    const draftWords = (value: string) => (retry === 'draft' ? 'Try again' : drafting + (value.trim() && !unconfirmed ? ' (replaces text)' : ''));
+    const drafting = state.ran ? 'Draft again with AI' : 'Draft with AI';
+    const draftWords = (value: string) => (retry === 'draft' ? 'Try again' : drafting + (value.trim() ? ' (replaces text)' : ''));
     const again = idle ? button(draftWords(state.text || ''), 'again', () => on.again(), null, busy) : null;
     if (again) box.addEventListener('input', (event) => { again.textContent = draftWords((event.target as HTMLTextAreaElement).value); });
     box.append(el('div', { class: 'prr-actions' }, remove, state.undo != null && !state.running ? button('Undo', 'undo', () => on.undo(), null, busy) : null, improve, again, send));
     return box;
   }
 
-  // {running, problem, answer: {answer, why, sha, old} | null, unchanged, folded}
+  // {running, problem, answer: {answer, why, sha, old} | null, folded}
   const ANSWERS: Record<string, string> = { addressed: 'Looks addressed.', partly: 'Partly addressed.', not_addressed: 'Not addressed yet.' };
   function check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void; prefs?(): void }) {
     const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': 'AI check of this comment' });
     const a = state.answer;
-    const close = !state.running && (a || state.unchanged || state.problem)
+    const close = !state.running && (a || state.problem)
       ? UI.kit.button(icon('x'), { 'aria-label': 'Close', 'data-at': 'close' }, 'icon', 'small', 'quiet') : null;
     if (close) close.addEventListener('click', () => on.dismiss());
     const title = a && a.old ? 'Earlier AI check' : 'AI check';
     let verdict = '', body: HTMLParagraphElement[] = [];
     if (state.running) box.append(working('AI is checking what changed', on));
-    else if (state.unchanged) body = [el('p', {}, 'Nothing near this comment has changed since you wrote it, so the AI was not asked.')];
     else if (a) {
       verdict = ANSWERS[a.answer] || 'AI could not tell.';
       body = [el('p', { class: a.old ? 'prr-muted' : null }, verdict, ...coded(a.why ? ' ' + a.why : '')),
         el('p', { class: 'prr-muted prr-help' }, 'Checked commit ' + a.sha.slice(0, 7) + '.', a.old ? ' Commits were pushed since this check.' : '')];
     }
-    if (a && a.answer === 'addressed' && body.length) body.push(el('p', { class: 'prr-muted prr-help' }, 'If you agree, mark it as addressed.'));
     const end = () => el('span', { class: 'prr-head-end' }, UI.kit.tip(close!, 'Close'));
     if (state.folded && verdict && !state.problem) box.append(el('div', { class: 'prr-note-head' }, el('details', {}, el('summary', {}, title + ': ' + verdict), ...body), end()));
     else if (close) box.append(el('div', { class: 'prr-note-head' }, el('div', {}, el('strong', {}, title), ...body), end()));

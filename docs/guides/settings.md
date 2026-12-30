@@ -43,16 +43,6 @@ Choose your AI and press **Connect**. This needs the [helper](getting-started.md
 
 For an AI that is not listed, choose **Other**, press **Copy prompt** and paste the prompt into your AI coding tool. It writes the program that connects your AI. You can [change that prompt](#prompts) too.
 
-## AI features
-
-Turn each one on or off, or use **All AI features** for all of them:
-
-- Improve with AI
-- Draft reply with AI
-- Check changes with AI
-
-You can't change a switch if your AI doesn't offer that feature.
-
 ## Make it sound human
 
 A built-in prompt under **AI prompts**, added to **Improve with AI** and **Draft reply**. Change it to describe how you write, or reset it.
@@ -73,4 +63,4 @@ Placeholders such as `{{comments}}` are filled in when the prompt is used. Write
 
 Your preferences, statuses, annotations and unsent drafts are kept in this browser, and removing the extension deletes them.
 
-**Delete all data** clears this browser, including your preferences.
+**Delete all data** clears this browser, including your preferences, and the helper's copy.

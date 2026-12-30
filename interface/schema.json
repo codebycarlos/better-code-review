@@ -6,12 +6,12 @@
   "max_answer_bytes": 900000,
   "jobs": {
     "hello": {"input": "hello_input", "output": "hello_output", "seconds": 10},
-    "review": {"input": "review_input", "output": "review_output", "seconds": 30},
+    "review": {"input": "review_input", "output": "review_output"},
     "reviews": {"input": "pr_input", "output": "reviews_output", "seconds": 10},
     "stop": {"input": "stop_input", "output": "nothing", "seconds": 30},
-    "improve": {"input": "comments_input", "output": "improve_output", "seconds": 180, "seconds_for_several": 600},
-    "reply": {"input": "comments_input", "output": "reply_output", "seconds": 180, "seconds_for_several": 600},
-    "check": {"input": "comments_input", "output": "check_output", "seconds": 180, "seconds_for_several": 600}
+    "improve": {"input": "comments_input", "output": "improve_output"},
+    "reply": {"input": "comments_input", "output": "reply_output"},
+    "check": {"input": "comments_input", "output": "check_output"}
   },
   "definitions": {
     "id": {

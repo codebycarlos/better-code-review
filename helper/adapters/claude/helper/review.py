@@ -4,14 +4,13 @@ import hashlib
 import json
 import re
 
-import checks
 import pulls
 import reviews
-from common import DATA, Failure, find, gh, read_json, run_claude, structured
+from common import Failure, ask, gh, read_json
 
 MARK = re.compile(r"<!--[ \t]*pr-review:1[ \t][^>]*?match=([A-Za-z0-9._:/#@+-]+)[^>]*-->")
 THREADS = """query($owner:String!,$repo:String!,$pr:Int!,$after:String){viewer{login}
-repository(owner:$owner,name:$repo){pullRequest(number:$pr){id state headRefOid
+repository(owner:$owner,name:$repo){pullRequest(number:$pr){id state
 reviews(states:PENDING,first:10){nodes{id author{login}}}
 reviewThreads(first:100,after:$after){pageInfo{hasNextPage endCursor}
 nodes{comments(first:50){nodes{id fullDatabaseId body author{login}}}}}}}}"""
@@ -30,31 +29,15 @@ SCHEMA = shape(reviewed={"type": "boolean"}, problem=TEXT, summary=TEXT, finding
     convention=TEXT)})
 
 
-def plain(text, limit):
-    """Text that is safe to put in a comment: no picture, hidden mark, link or mention."""
-    text = checks.clean(str(text))
-    text = re.sub(r"<!--[\s\S]*?(-->|$)", "", text)
-    parts = checks.CODE.split(text)
-    # a markdown link can leave the page with no scheme, as in [x](//host), so text that holds one is dropped
-    # a reference definition can do the same, as in [1]: //host
-    if any("](" in part or re.search(r"^[ \t>*+\-\d.)]*\[[^\]\n]+\]:\s*\S", part, re.M) for part in parts[::2]):
-        return ""
-    for n in range(0, len(parts), 2):
-        part = re.sub(r"<(?=[A-Za-z/!])", "&lt;", parts[n])
-        part = re.sub(r"(?:https?://|www\.|(?<![\w:/])//(?=[\w-]+\.[\w-]))[^\s()\]]+", "(link removed)", part, flags=re.I)
-        parts[n] = checks.MENTION.sub(lambda m: "`%s`" % m.group(), part)
-    return "".join(parts).strip()[:limit]
-
-
 def findings_of(raw, files):
     """(finding, match) for each. One on a line GitHub takes no comment on is listed as not added, with no match."""
     lines = {(f["path"], side, n): text.strip() for f in files for side, n, _, text in f["lines"]}
     merged = {}
-    for one in raw.get("findings", [])[:100]:
+    for one in raw.get("findings", []):
         where = (str(one.get("path", "")), str(one.get("side", "")), one.get("line"))
-        body = plain(one.get("body", ""), 4000)
+        body = str(one.get("body", "")).strip()
         if body and where in merged:
-            merged[where]["body"] = (merged[where]["body"] + "\n\n" + body)[:8000]
+            merged[where]["body"] += "\n\n" + body
         elif body:
             merged[where] = dict(one, body=body)
     out = []
@@ -62,7 +45,7 @@ def findings_of(raw, files):
         finding = {"id": "f%d" % (len(out) + 1), "body": one["body"]}
         if path and side in ("RIGHT", "LEFT") and type(line) is int and line > 0:
             finding.update(path=path, side=side, line=line)
-        title, convention = plain(one.get("title", ""), 200), plain(one.get("convention", ""), 200)
+        title, convention = (str(one.get(name, "")).strip()[:200] for name in ("title", "convention"))
         if title:
             finding["title"] = title
         if convention:
@@ -100,7 +83,7 @@ def read_threads(url):
     for comment in bodies:
         for match in MARK.findall(comment.get("body") or ""):
             marks[match] = comment
-    return {"id": first["id"], "state": first["state"], "head": first["headRefOid"],
+    return {"id": first["id"], "state": first["state"],
             "pending": pending[0] if pending else None, "marks": marks,
             "ids": {c.get("id") for c in bodies}}
 
@@ -124,7 +107,7 @@ def mutate(query, **fields):
     return json.loads(gh(args))["data"]
 
 
-def add_comments(review_id, url, head, found):
+def add_comments(review_id, url, found):
     """Puts the findings in the person's own pending review. It never submits."""
     try:
         seen = read_threads(url)
@@ -141,9 +124,7 @@ def add_comments(review_id, url, head, found):
         if not stopped:
             try:
                 current = read_threads(url) if pending else seen
-                if current["head"] != head:
-                    stopped = "New commits arrived during the review."
-                elif pending and current["pending"] != pending:
+                if pending and current["pending"] != pending:
                     stopped = "Your pending review was submitted or deleted."
                 elif not pending:
                     pending = mutate(START, pull=current["id"])["addPullRequestReview"]["pullRequestReview"]["id"]
@@ -163,7 +144,6 @@ def add_comments(review_id, url, head, found):
             except (Failure, ValueError, KeyError, TypeError):
                 there = None
             finding["comment"] = dict(ids(there), result="added") if there else not_added("GitHub refused it.")
-            stopped = "" if there else "An earlier comment could not be added."
 
 
 def review(review_id):
@@ -173,16 +153,14 @@ def review(review_id):
     head = pulls.view(url)["headRefOid"]
     reviews.save(review_id, head_sha=head)
     since = given.get("since_sha")
-    args = [find("claude"), "-p", "--no-session-persistence", "--output-format", "stream-json", "--verbose",
-            "--json-schema", json.dumps(SCHEMA)]
-    answer = structured(*run_claude(args, given["instructions"], str(DATA), reviews.limit_seconds() + 30, group=False))
+    answer = ask(given["instructions"], SCHEMA, group=False)
     if not answer.get("reviewed"):
-        raise Failure(("Claude could not review this. " + plain(answer.get("problem", ""), 150)).strip()[:200])
+        raise Failure(("Claude could not review this. " + str(answer.get("problem", "")).strip()[:150]).strip()[:200])
     reviews.progress(review_id, "Adding comments")
     found = findings_of(answer, pulls.parse(pulls.diff(url)))
-    add_comments(review_id, url, head, [(f, m) for f, m in found if m])
+    add_comments(review_id, url, [(f, m) for f, m in found if m])
     done = {"state": "done", "findings": [f for f, _ in found]}
-    summary = plain(answer.get("summary", ""), 4000)
+    summary = str(answer.get("summary", "")).strip()
     if summary:
         done["summary"] = summary
     if since:

@@ -1,17 +1,17 @@
-"""The saved reviews, as the helper reads them: the shared review format, checked by format/check_review.py.
+"""The saved reviews, as the helper reads them: the shared review format, checked by review_format.py.
 
 Only the reviewer writes the reviews folder. What the helper itself keeps is apart from it. A review is handed on in the shape the requests work with: meta, verdict, findings, comments, coverage.
 """
 import contextlib
 import fcntl
-import importlib.util
 import json
 import os
 import re
 import datetime
-import time
 import tempfile
 from pathlib import Path
+
+from ops import review_format
 
 NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,119}$")
 URL = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/pull/(\d+)$", re.I)
@@ -21,19 +21,6 @@ UNREADABLE_MAX = 20
 
 class ReviewError(Exception):
     pass
-
-
-_checker = []
-
-
-def checker():
-    if not _checker:
-        here = os.path.dirname(os.path.abspath(__file__))
-        spec = importlib.util.spec_from_file_location("check_review", os.path.join(here, "..", "..", "format", "check_review.py"))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        _checker.append(mod)
-    return _checker[0]
 
 
 def reviews_folder():
@@ -52,12 +39,17 @@ def read_json(path, default=None):
         return default
 
 
-def write_atomic(path, data):
+def write_bytes(path, data):
+    """Whole or not at all. The file is 0600."""
     os.makedirs(os.path.dirname(str(path)), exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(str(path)), prefix=".tmp-")
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
     os.replace(tmp, str(path))
+
+
+def write_atomic(path, data):
+    write_bytes(path, json.dumps(data, ensure_ascii=False).encode("utf-8"))
 
 
 def load(path):
@@ -73,10 +65,10 @@ def load_counted(path):
     except OSError:
         raise ReviewError("the file could not be opened")
     try:
-        review = checker().parse(raw)
-        written = len(checker().items(review, "findings"))
-        review, _ = checker().shown(review)
-    except checker().Unreadable as err:
+        review = review_format.parse(raw)
+        written = len(review_format.items(review, "findings"))
+        review, _ = review_format.shown(review)
+    except review_format.Unreadable as err:
         if str(err) == "newer":
             raise ReviewError("This review was saved by a newer version. Update the extension to see it.")
         raise ReviewError(str(err))

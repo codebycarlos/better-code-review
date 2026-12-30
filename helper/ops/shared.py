@@ -12,9 +12,8 @@ import json
 import os
 import re
 import stat
-import tempfile
 
-from ops import HostError
+from ops import HostError, store
 
 # "note" is no longer used; it stays so that notes saved by an earlier version are not dropped from the file
 FIELDS = ("status", "seen_id", "note", "draft", "request")
@@ -124,10 +123,7 @@ def write(base, key, entries):
     data = json.dumps({"schema": 1, "entries": entries}).encode("utf-8")
     if len(data) > FILE_MAX or len(entries) > ENTRIES_MAX:
         raise HostError("storage-full", "The shared copy of this pull request is full.")
-    fd, temp = tempfile.mkstemp(dir=base, prefix=".tmp-")    # 0600
-    with os.fdopen(fd, "wb") as f:
-        f.write(data)
-    os.replace(temp, path)
+    store.write_bytes(path, data)
 
 
 def joined(new, old):
