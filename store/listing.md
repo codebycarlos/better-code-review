@@ -33,7 +33,7 @@ IF YOU ADD THE HELPER
 • Jump between every file you haven't viewed, including ones changed since you viewed them
 • Open files in your editor
 • Let your AI agent read your comments and notes, and rewrite pending ones
-The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses, notes and drafts in a file. Add it from Preferences. It needs Python 3 and the GitHub command line tool (gh).
+The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses, notes and drafts in a file. Add it from Preferences. It runs on Mac and Linux and needs the GitHub command line tool (gh).
 
 IF YOU ALSO CONNECT YOUR AI
 • Improve the wording of a comment

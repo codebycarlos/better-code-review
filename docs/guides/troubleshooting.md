@@ -16,16 +16,16 @@
 
 | Problem | What to do |
 |---|---|
-| "An AI review is running. Wait for it to finish, or stop it." | Press **Stop** on the AI review row, or wait. Then run `./install` again |
-| The install command ends with a 404 error | Your version has no release yet. [Install the helper from the code](getting-started.md#install-the-helper) |
+| "An AI review is running. Wait for it to finish, or stop it." | Press **Stop** on the AI review row, or wait. Then run the install command again |
+| The install command ends with a 404 error | Your version has no release yet. Try again later |
 
 ## The helper and AI adapter (optional)
 
 | Message | What to do |
 |---|---|
-| The helper is not installed. | Open Preferences, then **Helper**, and follow the steps. From a clone, run `./install`, then restart Chrome |
+| The helper is not installed. | Open Preferences, then **Helper**, and follow the steps, then restart Chrome |
 | The helper is set up for a different copy of this extension. | Open Preferences, then **Helper**, and run the command shown |
-| This needs a newer helper. | Open Preferences, then **Helper**, and follow the steps. From a clone, run `git pull && ./install` and press **Reload** on `chrome://extensions` |
+| This needs a newer helper. | Open Preferences, then **Helper**, and follow the steps |
 | No AI reviewer is set up. See Preferences. | [Connect an AI adapter](getting-started.md#connect-an-ai-adapter) |
 
 For messages on the AI review row, see [When something goes wrong](ai-review.md#when-something-goes-wrong).

@@ -6,7 +6,8 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Mac programs are signed on macOS
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: The tag matches the version in the manifest
@@ -23,10 +24,10 @@ jobs:
         run: |
           npm ci
           npm run typecheck
-      - name: Unit and Python tests
-        run: node tests/browser/run-all.ts --unit-and-python
-      - name: Archive and script
-        run: python3 scripts/helper-release.py release
+      - name: Unit and helper tests
+        run: node tests/browser/run-all.ts --unit-and-helper
+      - name: Helper programs and install script
+        run: npm run build:helper -- release
       - name: Extension zip
         run: python3 scripts/package.py --keep-key release/better-code-review.zip
       - uses: actions/upload-artifact@v4
@@ -38,7 +39,7 @@ jobs:
     needs: build
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/download-artifact@v4
@@ -48,12 +49,11 @@ jobs:
       - name: Install and uninstall in a temporary home
         run: |
           export HOME="$(mktemp -d)"
-          export BETTER_CODE_REVIEW_ARCHIVE="$PWD/release/better-code-review-helper.tar.gz"
+          os=$(uname -s | tr 'A-Z' 'a-z')
+          arch=$(uname -m | sed -e 's/x86_64/x64/' -e 's/aarch64/arm64/')
+          export BETTER_CODE_REVIEW_ARCHIVE="$PWD/release/better-code-review-helper-$os-$arch.gz"
           sh release/better-code-review-helper.sh
           test -x "$(ls "$HOME"/.local/share/ai-pr-review/helper/*/launcher)"
-          for ai in claude; do
-            test -n "$(ls "$HOME"/.local/share/ai-pr-review/helper/*/helper/adapters/$ai/helper/adapter.py)"
-          done
           sh release/better-code-review-helper.sh --uninstall
           test ! -e "$HOME/.local/share/ai-pr-review/helper"
   draft:

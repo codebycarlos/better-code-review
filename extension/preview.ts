@@ -10,8 +10,9 @@ const os = require('os') as typeof import('node:os');
 const path = require('path') as typeof import('node:path');
 
 const HOST = 'com.better_code_review.helper';
-const HELPER = path.join(__dirname, '..', 'helper', 'host.py');
+const ROOT = path.join(__dirname, '..');
 const PROFILE = path.join(os.homedir(), '.local', 'state', 'ai-pr-review', 'preview-profile');
+const quote = (text: string) => "'" + text.replaceAll("'", "'\\''") + "'";
 
 // Chrome itself ignores --load-extension, so this needs Chrome for Testing, which Playwright downloads.
 function browser() {
@@ -45,8 +46,12 @@ if (!chrome) {
 }
 const hosts = path.join(PROFILE, 'NativeMessagingHosts');
 fs.mkdirSync(hosts, { recursive: true, mode: 0o700 });
+// Chrome starts native hosts with a short PATH
+const launcher = path.join(PROFILE, 'helper.sh');
+fs.writeFileSync(launcher, '#!/bin/sh\nPATH=' + quote(process.env.PATH ?? '') + '\nexport PATH\nexec ' + quote(path.join(ROOT, 'node_modules', '.bin', 'bun')) + ' '
+  + quote(path.join(ROOT, 'helper', 'main.ts')) + ' "$@"\n', { mode: 0o700 });
 fs.writeFileSync(path.join(hosts, HOST + '.json'), JSON.stringify({
-  name: HOST, description: 'Preview helper', path: HELPER, type: 'stdio', allowed_origins: ['chrome-extension://' + extensionId() + '/']
+  name: HOST, description: 'Preview helper', path: launcher, type: 'stdio', allowed_origins: ['chrome-extension://' + extensionId() + '/']
 }));
 // Without --use-mock-keychain macOS asks for the keychain password and no page loads until it is answered. Cookies in this profile are not safely encrypted.
 spawn(chrome, ['--user-data-dir=' + PROFILE, '--use-mock-keychain', '--no-first-run', '--disable-extensions-except=' + __dirname, '--load-extension=' + __dirname,

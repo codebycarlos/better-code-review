@@ -1,15 +1,15 @@
 # Message contract, version 2
 
-The content script (on github.com) asks the **service worker** (`sw.ts`), which asks the **helper** (`helper/host.py`, started by Chrome through native messaging). Every request and reply carries `"v": 2`, the sender's contract number.
+The content script (on github.com) asks the **service worker** (`sw.ts`), which asks the **helper** (`helper/host.ts`, started by Chrome through native messaging). Every request and reply carries `"v": 2`, the sender's contract number.
 
 - Helper name: `com.better_code_review.helper`
-- Launcher: `./install` copies the helper to `~/.local/share/ai-pr-review/helper/<version>/`, and writes a launcher there and the helper manifest `com.better_code_review.helper.json` that points at it
+- Launcher: `install` copies the helper program to `~/.local/share/ai-pr-review/helper/<version>/`, and writes a launcher there and the helper manifest `com.better_code_review.helper.json` that points at it
 - Extension ID, from the `key` in `manifest.json`: `emgjgenhgagdpbfoekonofheaoefokoj`. The helper manifest's `allowed_origins` holds `chrome-extension://emgjgenhgagdpbfoekonofheaoefokoj/`
-- Chrome Web Store: the extension has another ID there. `./install --extension-id <id>`, run by the release's `better-code-review-helper.sh`, installs the helper alone, adds that ID to `allowed_origins` and keeps it in `~/.local/share/ai-pr-review/extension-id`
+- Chrome Web Store: the extension has another ID there. `install --extension-id <id>`, run by the release's `better-code-review-helper.sh`, installs the helper, adds that ID to `allowed_origins` and keeps it in `~/.local/share/ai-pr-review/extension-id`
 
 ## Versions
 
-The number is in `lib/protocol.ts` (`version`), `helper/ops/__init__.py` (`PROTOCOL`) and the title above. `tests/helper/test-ext-manifest.py` keeps them equal. [Versions](../interface/VERSIONS.md) says when it goes up.
+The number is in `lib/protocol.ts` (`version`), `helper/ops/index.ts` (`PROTOCOL`) and the title above. `tests/helper/contract.test.ts` keeps them equal. [Versions](../interface/VERSIONS.md) says when it goes up.
 
 ## Replies
 
@@ -94,7 +94,7 @@ A pending comment keeps the marker of the review that added it, so its conventio
 
 ### Which review is picked
 
-`list_reviews` and `review_status` share one rule (`pick_review` in `helper/ops/store.py`):
+`list_reviews` and `review_status` share one rule (`pickReview` in `helper/ops/store.ts`):
 
 1. Only reviews whose `state` is `done` count. With none, `pick` is `""` and `review` is `null`.
 2. The newest one (`created_at`) made at `head` wins. With none, the newest one wins and `pick_matches_head` is `false`.
@@ -191,7 +191,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 
 | `op` | Request | Reply |
 |---|---|---|
-| `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `tools {gh, python3}` (true or false), `ais` (the AIs found on this computer: `claude` and the names of the person's own adapters). `shared` lists the shared fields the helper keeps, so the extension sends no field an older helper would refuse |
+| `hello` | none | `protocol`, `extension_version` (from `extension/manifest.json`; `host_version` holds the same), `tools {gh}` (true or false), `ais` (the AIs found on this computer: `claude` and the names of the person's own adapters). `shared` lists the shared fields the helper keeps, so the extension sends no field an older helper would refuse |
 | `list_reviews` | `owner`, `repo`, `pr`, optional `head` (the 40-character sha on the page). | See [Reply shapes](#reply-shapes) and [Which review is picked](#which-review-is-picked) |
 | `get_review` | `review_id`, or `review_key` (the key a marker holds, at most 200 characters) with `owner`, `repo` and `pr` when no id is given, and `offset` (from 0) | See [Reply shapes](#reply-shapes) |
 | `pending_comments` | `owner`, `repo`, `pr`, `review_id`, optional `fresh` (skip the 20-second keep) | `key` (the review's), `total` (every comment in your pending review, AI or not), `comments[]` of `{finding, comment_id, comment_node_id, path, line, body}`, and `others[]` of the same with `review` (its review's key) when a marker names another review (at most 400). `body` is left out once the bodies pass 600 000 bytes. When gh could not be read: `key`, an empty `comments` and `unavailable` (a reason) |
@@ -227,13 +227,13 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 2, "op": "...", "caller":
 ### Rules for the helper requests
 
 - The service worker sets `caller` on every message: `github` for one from a GitHub tab, `extension` for one from a page of the extension. A `CALLERS` table in each module of `helper/ops/` says who may use its requests. Anyone else gets `not-allowed`.
-- Reviews are read, never changed, from `~/.local/share/ai-pr-review/reviews`, in the format of `format/review.schema.json`. `review_id` is the file's name without `.json`, which need not be the review's `id`. `conventions` also reads the adapters' reviews. Run records are under `~/.local/state/ai-pr-review`.
+- Reviews are read, never changed, from `~/.local/share/better-code-review/reviews`, in the format of `format/review.schema.json`. `review_id` is the file's name without `.json`, which need not be the review's `id`. `conventions` also reads the adapters' reviews. Run records are under `~/.local/state/ai-pr-review`.
 - `pending_comments` is asked only for the pull request open on the page. The service worker and the helper each keep an answer 20 seconds.
 - Chrome refuses a reply over 1 MB. `get_review` stops a page at 600 000 bytes (`REVIEW_EXT_PAGE_BYTES` changes it for tests). `next` is the offset of the next page, `null` on the last.
 - The helper reads a request of at most 1 MB. A larger one gets `bad-message` and the helper stops. One that is not JSON, or is nested too deep, gets `bad-message` and the helper carries on.
 - The service worker answers `review-unreadable` for a review whose pages repeat, never end (200 pages) or lack `findings`.
 - Two requests change GitHub: `comment_update` edits your own pending comment (also the MCP tool `update_pending_comment`, which then leaves its status as it is), and `reply_send` posts one public reply, only from a real press of Reply (the page checks `event.isTrusted`). The extension never adds, restores or removes a comment by itself.
-- A new request is a new module of `helper/ops/`, collected in `helper/host.py`. A new `state` raises the contract version only if an old extension would misread it.
+- A new request is a new module of `helper/ops/`, collected in `helper/host.ts`. A new `state` raises the contract version only if an old extension would misread it.
 
 ## What the page shows (stamps on `<html>`)
 

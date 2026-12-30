@@ -14,7 +14,7 @@ function mk(prefix: string) {
 
 function sweep() {
   for (const dir of made.splice(0)) {
-    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* Chrome may still hold a file: the check in tests/helper/test-ext-temp.py reports it */ }
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* Chrome may still hold a file */ }
   }
 }
 

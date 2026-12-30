@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Runs every test, one run at a time on this machine: the browser specs, the unit tests, then the Python tests.
-// Usage: node tests/browser/run-all.ts [--specs-only | --python-only | --unit-and-python]
+// Runs every test, one run at a time on this machine: the browser specs, the unit tests, then the helper and packaging tests.
+// Usage: node tests/browser/run-all.ts [--specs-only | --helper-only | --unit-and-helper]
 'use strict';
 const fs = require('node:fs');
 const os = require('node:os');
@@ -66,7 +66,7 @@ function step(name: string, command: string, args: string[], options: import('no
 const testsIn = (folder: string, pattern: RegExp): string[] => fs.readdirSync(path.join(PLUGIN, 'tests', folder)).filter((f: string) => pattern.test(f)).sort().map((f: string) => path.join(PLUGIN, 'tests', folder, f));
 function suites() {
   return { specs: testsIn('browser', /\.spec\.ts$/), unit: testsIn('unit', /\.test\.cts$/),
-    python: testsIn('helper', /^test-.*\.py$/).concat(path.join(PLUGIN, 'helper', 'adapters', 'claude', 'tests', 'test_claude.py')) };
+    python: testsIn('helper', /^test-.*\.py$/) };
 }
 
 // a skip means a test did not run, and node still exits 0
@@ -84,10 +84,13 @@ function nodeTests(name: string, files: string[], env: NodeJS.ProcessEnv) {
   console.log(name + ': ' + verdict.line);
   return { ...ran, ok: verdict.ok };
 }
-function python(env: NodeJS.ProcessEnv) {
+// the helper's tests run on Bun; packaging is checked in Python
+function helper(env: NodeJS.ProcessEnv) {
+  const bun = step('helper tests', path.join(PLUGIN, 'node_modules', '.bin', 'bun'), ['test', './tests/helper', './helper/adapters/claude/tests'], { cwd: PLUGIN, env });
+  console.log('helper tests: ' + (bun.ok ? 'passed' : 'failed'));
   const ran = suites().python.map((f) => step('python ' + path.basename(f), 'python3', ['-W', 'ignore', '-I', f], { cwd: PLUGIN, env }));
   console.log('python tests: ' + ran.filter((r) => r.ok).length + ' of ' + ran.length + ' files passed');
-  return ran;
+  return [bun, ...ran];
 }
 
 // the README and docs show only the pictures npm run pictures makes, and all of them
@@ -115,9 +118,9 @@ function main(argv: string[]) {
   console.log('Playwright: ' + (env.PRR_PLAYWRIGHT ? env.PRR_PLAYWRIGHT : 'not found, set PRR_PLAYWRIGHT') + '\nChromium: ' + (env.PRR_CHROME ? env.PRR_CHROME : 'not found, set PRR_CHROME'));
   const files = suites(), only = (name: string) => argv.includes('--' + name + '-only');
   const ran: { name: string; ok: boolean; out: string }[] = [];
-  if (!only('python') && !argv.includes('--unit-and-python')) ran.push(nodeTests('browser specs', files.specs, env));
-  if (!only('python') && !only('specs')) ran.push(nodeTests('unit tests', files.unit, env));
-  if (!only('specs')) ran.push(...python(env), pictures(env));
+  if (!only('helper') && !argv.includes('--unit-and-helper')) ran.push(nodeTests('browser specs', files.specs, env));
+  if (!only('helper') && !only('specs')) ran.push(nodeTests('unit tests', files.unit, env));
+  if (!only('specs')) ran.push(...helper(env), pictures(env));
   const failed = ran.filter((r) => !r.ok).map((r) => r.name);
   console.log(failed.length ? 'FAILED: ' + failed.join(', ') : 'all passed');
   return failed.length ? 1 : 0;

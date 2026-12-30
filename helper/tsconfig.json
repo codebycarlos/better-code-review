@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "strict": true, "noEmit": true, "target": "esnext", "lib": ["esnext"], "module": "preserve", "types": ["bun"],
+    "allowImportingTsExtensions": true, "resolveJsonModule": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": ["types", "**/*.ts", "../tests/helper/**/*.ts"]
+}

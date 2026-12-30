@@ -47,8 +47,8 @@ If the user installs the helper, it reads GitHub with their `gh` sign-in each ti
 
 | Read | Kept |
 |---|---|
-| Comments, who started each conversation and spoke last, and whether it is resolved (`helper/ops/threads.py`) | In Chrome's memory, until Chrome closes or the extension reloads |
-| Every changed file with the user's own Viewed mark (`helper/ops/files.py`) | Not kept |
+| Comments, who started each conversation and spoke last, and whether it is resolved (`helper/ops/threads.ts`) | In Chrome's memory, until Chrome closes or the extension reloads |
+| Every changed file with the user's own Viewed mark (`helper/ops/files.ts`) | Not kept |
 
 The helper is also sent the user's statuses, notes on what to change and drafts, and saves them in a file under `~/.local/share/ai-pr-review/shared/`.
 

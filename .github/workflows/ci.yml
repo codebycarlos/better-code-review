@@ -28,8 +28,37 @@ jobs:
         run: |
           npm ci
           npm run typecheck
-      - name: Unit and Python tests
-        run: node tests/browser/run-all.ts --unit-and-python
+      - name: Unit and helper tests
+        run: node tests/browser/run-all.ts --unit-and-helper
+  # Builds the helper on each Linux processor and runs what it built.
+  helper:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Helper tests
+        run: npm run test:helper
+      - name: Build
+        run: npm run build:helper -- release --this-computer
+      - name: Install and uninstall in a temporary home, from a folder with a .env
+        run: |
+          export HOME="$(mktemp -d)"
+          export BETTER_CODE_REVIEW_ARCHIVE="$(ls "$PWD"/release/better-code-review-helper-linux-*.gz)"
+          script="$PWD/release/better-code-review-helper.sh"
+          mkdir "$HOME/start"
+          cd "$HOME/start"
+          echo CLAUDE_CONFIG_DIR=/from-dotenv > .env
+          sh "$script"
+          launcher="$(ls "$HOME"/.local/share/ai-pr-review/helper/*/launcher)"
+          if grep from-dotenv "$launcher"; then exit 1; fi
+          sh "$script" --uninstall
+          test ! -e "$HOME/.local/share/ai-pr-review/helper"
   # The browser specs run in the pre-push hook. Start this from the Actions tab for a clean-machine check.
   browser:
     if: github.event_name == 'workflow_dispatch'

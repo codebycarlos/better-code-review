@@ -6,7 +6,7 @@ type OptSettings = Awaited<ReturnType<typeof PRR_SETTINGS.read>>
 type OptFeature = 'hide_copilot'
 interface OptHello {
   v?: number; ok?: boolean; state?: string; detail?: string; host_version?: string; helper?: number; signed_in?: boolean
-  tools?: { gh?: boolean; python3?: boolean }
+  tools?: { gh?: boolean }
   ais?: string[]
 }
 interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
@@ -131,8 +131,6 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
       }
       return lines;
     }
-    const tools = hello.tools || {};
-    if (tools.python3 === false) lines.push({ text: 'python3 was not found on the helper\'s PATH:' }, { cmd: 'brew install python' });
     return lines;
   }
 
@@ -202,7 +200,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
     const draw = () => {
       after.replaceChildren();
       const { needs } = AIS[chosenAi];
-      help(after, [{ text: 'You need macOS or Linux, Python 3 and the GitHub command line tool (gh), signed in.' + (needs ? ' ' + needs : '') }, ...steps(false)]);
+      help(after, [{ text: 'You need macOS or Linux and the GitHub command line tool (gh), signed in.' + (needs ? ' ' + needs : '') }, ...steps(false)]);
     };
     set.appendChild(el('legend', 'opt-label', 'Do you also want to connect an AI adapter? (optional)'));
     (Object.keys(AIS) as HelperAi[]).forEach((id) => {

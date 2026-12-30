@@ -1,0 +1,100 @@
+#!/bin/sh
+# Installs, updates or removes the Better Code Review helper, version @VERSION@. macOS and Linux.
+#
+#   sh better-code-review-helper.sh                        install or update
+#   sh better-code-review-helper.sh --extension-id ID      for a copy of the extension with another ID
+#   sh better-code-review-helper.sh --uninstall            remove the helper; your reviews, comments and settings are kept
+#
+# It downloads the helper program of its own release for this computer and checks it against the SHA-256 below.
+set -eu
+
+VERSION='@VERSION@'
+EXTENSION_ID='@EXTENSION_ID@'
+RELEASE_URL="https://github.com/codebycarlos/better-code-review/releases/download/v$VERSION"
+
+fail() {
+  echo "$1" >&2
+  exit "${2:-1}"
+}
+
+usage() {
+  echo "Usage: sh better-code-review-helper.sh [--extension-id ID] | --uninstall"
+}
+
+fetch() {
+  # BETTER_CODE_REVIEW_ARCHIVE names a downloaded copy to use instead. It is checked in the same way.
+  if [ -n "${BETTER_CODE_REVIEW_ARCHIVE:-}" ]; then
+    cp "$BETTER_CODE_REVIEW_ARCHIVE" "$2"
+  elif command -v curl >/dev/null 2>&1; then
+    curl --fail --silent --show-error --location --proto '=https' --output "$2" "$RELEASE_URL/$1"
+  elif command -v wget >/dev/null 2>&1; then
+    wget --quiet --https-only --output-document="$2" "$RELEASE_URL/$1"
+  else
+    fail "Downloading needs curl or wget."
+  fi
+}
+
+checksum() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d ' ' -f 1
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | cut -d ' ' -f 1
+  else
+    fail "Checking the download needs sha256sum or shasum."
+  fi
+}
+
+main() {
+  id=$EXTENSION_ID
+  remove=''
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --extension-id)
+        [ $# -ge 2 ] || fail "$(usage)" 2
+        id=$2
+        shift 2 ;;
+      --uninstall)
+        remove=yes
+        shift ;;
+      -h | --help)
+        usage
+        return 0 ;;
+      *) fail "$(usage)" 2 ;;
+    esac
+  done
+
+  case $(uname -s) in
+    Darwin) os=darwin ;;
+    Linux) os=linux ;;
+    MINGW* | MSYS* | CYGWIN*) fail "Windows is not supported." ;;
+    *) fail "This system is not supported yet. The helper works on macOS and Linux." ;;
+  esac
+  case $(uname -m) in
+    arm64 | aarch64) arch=arm64 ;;
+    x86_64 | amd64) arch=x64 ;;
+    *) fail "This processor is not supported yet." ;;
+  esac
+  case $os-$arch in
+    darwin-arm64) sha='@SHA256_DARWIN_ARM64@' ;;
+    darwin-x64) sha='@SHA256_DARWIN_X64@' ;;
+    linux-arm64) sha='@SHA256_LINUX_ARM64@' ;;
+    linux-x64) sha='@SHA256_LINUX_X64@' ;;
+  esac
+  name=better-code-review-helper-$os-$arch.gz
+
+  work=$(mktemp -d "${TMPDIR:-/tmp}/better-code-review.XXXXXX")
+  trap 'rm -rf "$work"' EXIT
+  trap 'exit 130' INT TERM HUP
+
+  fetch "$name" "$work/helper.gz" || fail "The download failed. Nothing was changed."
+  [ "$(checksum "$work/helper.gz")" = "$sha" ] || fail "The download does not match this release, so it was not used. Nothing was changed."
+  gzip -dc "$work/helper.gz" > "$work/better-code-review-helper"
+  chmod 755 "$work/better-code-review-helper"
+  if [ -n "$remove" ]; then
+    "$work/better-code-review-helper" uninstall
+  else
+    "$work/better-code-review-helper" install --extension-id "$id"
+  fi
+}
+
+main "$@"

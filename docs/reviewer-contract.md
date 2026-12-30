@@ -9,7 +9,7 @@ This is format 1.
 
 ## The smallest review
 
-Save this as `~/.local/share/ai-pr-review/reviews/acme-app-12-a.json`:
+Save this as `~/.local/share/better-code-review/reviews/acme-app-12-a.json`:
 
 ```json
 {
@@ -36,7 +36,7 @@ Open that pull request. Under Reviewers, the AI review row says Reviewed commit 
 
 | Rule | Detail |
 |---|---|
-| Folder | `~/.local/share/ai-pr-review/reviews/`. Create it if it is missing |
+| Folder | `~/.local/share/better-code-review/reviews/`. Create it if it is missing |
 | Name | Letters, digits, `.`, `_` and `-`, up to 120 characters, then `.json`. It starts with a letter, a digit or `_`, and any other name is ignored. It need not match `id` |
 | One file | One review of one pull request. A new review is a new file |
 | Size | 5 MB at most, in UTF-8 |

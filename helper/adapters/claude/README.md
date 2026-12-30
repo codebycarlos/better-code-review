@@ -31,5 +31,5 @@ Uninstalling the helper keeps your saved reviews. Delete `~/.local/share/better-
 From the top of the repository, at no cost:
 
 ```
-python3 helper/adapters/claude/tests/test_claude.py
+npm run test:helper
 ```

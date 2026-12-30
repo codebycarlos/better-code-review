@@ -33,14 +33,12 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 
 The helper runs on macOS and Linux only. The extension without it works anywhere Chrome does.
 
-You need Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+You need the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
 2. Choose your AI: Claude Code, another AI or none.
 3. Press **Copy command** and run the command in a terminal. It downloads this version of the helper, checks the download against its SHA-256 and installs it.
 4. If you chose an AI, [connect it](#connect-an-ai-adapter).
-
-If there is no download for your version, Preferences shows a command that installs from the code.
 
 ## Connect an AI adapter
 
@@ -59,12 +57,10 @@ For another agent, add a local (stdio) MCP server. Its command is the full path 
 
 Chrome updates the extension. When Preferences says the helper needs an update, copy the command it shows and run it again.
 
-If you installed the helper from a clone, run `git pull`, then the command Preferences shows.
-
 ## Uninstall
 
 1. Removing the extension [deletes your statuses and drafts](settings.md#your-data).
-2. If you have the helper, run `curl -fsSL https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh | sh -s -- --uninstall`, or `./install --uninstall` in a clone.
+2. If you have the helper, run `curl -fsSL https://github.com/codebycarlos/better-code-review/releases/latest/download/better-code-review-helper.sh | sh -s -- --uninstall`.
 3. Remove the extension on `chrome://extensions`.
 
 Your AI reviews, comments and backups stay in `~/.local/share/ai-pr-review`.

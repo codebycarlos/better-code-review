@@ -25,8 +25,8 @@ Only if you add the helper or an AI:
 | What | Where | How long |
 |---|---|---|
 | The answer and reason from **Check changes with AI** | Chrome's storage for this extension | Until you remove it |
-| AI reviews | `~/.local/share/ai-pr-review/reviews/`, or `~/.local/share/better-code-review/` for the Claude Code adapter | Until you delete them |
-| AI suggestions for comments, and two backups made by `./install` | `~/.local/share/ai-pr-review/` | See below |
+| AI reviews | `~/.local/share/better-code-review/reviews/`, or `~/.local/share/better-code-review/` for the Claude Code adapter | Until you delete them |
+| AI suggestions for comments | `~/.local/share/ai-pr-review/` | See below |
 | Where your copies of a repository are, once you use **Open in editor** | `~/.local/state/ai-pr-review/cache/` | Until you delete it. It is looked up again after a week |
 | Records of AI review runs | `~/.local/state/ai-pr-review/` | Until you delete them |
 

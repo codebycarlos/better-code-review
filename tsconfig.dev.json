@@ -2,5 +2,5 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "module": "preserve", "allowImportingTsExtensions": true, "types": ["node", "chrome"] },
   "include": ["types", "extension/**/*.ts", "tests/**/*.ts", "tests/**/*.cts", "stories/**/*.ts", "scripts/**/*.ts", ".storybook/*.ts"],
-  "exclude": ["extension/vendor", "tests/fixtures", "tests/browser/fixtures", "stories/pages"]
+  "exclude": ["extension/vendor", "tests/helper", "tests/fixtures", "tests/browser/fixtures", "stories/pages"]
 }

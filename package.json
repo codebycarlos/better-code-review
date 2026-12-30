@@ -15,15 +15,19 @@
     "store:images": "node scripts/build.mjs && node store/screenshots.ts",
     "setup": "npx playwright install chromium && git config core.hooksPath .githooks",
     "pictures": "node scripts/build.mjs && node scripts/docs-pictures.ts",
-    "local": "./install"
+    "local": "bun scripts/helper-release.ts --install",
+    "test:helper": "bun test ./tests/helper ./helper/adapters/claude/tests",
+    "build:helper": "bun scripts/helper-release.ts"
   },
   "devDependencies": {
     "@primer/css": "22.3.5",
     "@primer/primitives": "11.10.1",
     "@storybook/addon-a11y": "11.1.0",
     "@storybook/html-vite": "11.1.0",
+    "@types/bun": "1.5.0",
     "@types/chrome": "^0.3.10",
     "@types/node": "^22.20.8",
+    "bun": "1.5.0",
     "playwright": "1.66.1",
     "storybook": "11.1.0",
     "typescript": "5.9",

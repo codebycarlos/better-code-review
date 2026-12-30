@@ -1,4 +1,4 @@
-// node scripts/typecheck.mjs: the extension on its own, then everything with Node's types.
+// node scripts/typecheck.mjs: the extension on its own, then everything with Node's types, then the helper with Bun's.
 // Specs, tests and stories each run as their own module, but a spec that only uses require() looks like a shared script
 // to tsc, so those are read with an "export {}" on the end.
 import path from 'node:path';
@@ -9,7 +9,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OWN_SCOPE = /\/(tests|stories|scripts|\.storybook)\/.*\.c?ts$/;
 let found = 0;
 
-for (const name of ['tsconfig.json', 'tsconfig.dev.json']) {
+for (const name of ['tsconfig.json', 'tsconfig.dev.json', 'helper/tsconfig.json']) {
   const config = ts.getParsedCommandLineOfConfigFile(path.join(root, name), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
   const host = ts.createCompilerHost(config.options);
   const read = host.readFile.bind(host);

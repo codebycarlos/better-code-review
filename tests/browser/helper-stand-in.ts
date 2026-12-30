@@ -1,4 +1,4 @@
-// The one stand-in for the helper. Its reply keys are compared with the real helper's in tests/helper/test-ext-standin.py.
+// The one stand-in for the helper.
 'use strict';
 
 // runs inside the service worker, so it can use nothing from outside itself

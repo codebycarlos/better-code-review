@@ -1,5 +1,5 @@
 // The message contract, version 2: one file for both sides. The service worker loads it with importScripts and the
-// content scripts list it first in manifest.json. CONTRACT.md is the prose; tests/helper/test-ext-manifest.py keeps them in step.
+// content scripts list it first in manifest.json. CONTRACT.md is the prose; tests/helper/contract.test.ts keeps the version in step.
 declare var PRR_CONTRACT: Readonly<{
   protocolWords(reply?: { helper?: unknown; detail?: unknown } | null): string;
   speaks(v: unknown): boolean;

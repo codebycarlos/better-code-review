@@ -151,7 +151,7 @@ The AI button beside a comment's emoji button has [Check changes](docs/guides/co
 
 ### Add the helper
 
-It runs on macOS and Linux only. You need Python 3 and the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
+It runs on macOS and Linux only. You need the [GitHub command line tool](https://cli.github.com), signed in with `gh auth login`.
 
 1. In Preferences, under **Helper**, press **Allow the helper**.
 2. Choose your AI, or none, then copy the command and run it in a terminal.
@@ -180,7 +180,7 @@ npm run setup       # once: the test browser and the pre-push hook
 npm run build       # writes a .js beside each .ts
 npm run typecheck
 npm test
-npm run local       # installs the helper and extension from here
+npm run local       # installs the helper from this checkout
 npm run storybook
 npm run pictures    # retakes every picture here, in docs/ and in store/
 ```
