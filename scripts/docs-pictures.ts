@@ -44,7 +44,7 @@ const SHOTS: [name: string, ...story: Story][] = [
   ['comment-ai', '5a/1 Comment blocks', 'ButtonsAiActions', card],
   ['comment-copy-prompt', '5a/1 Comment blocks', 'ButtonsCopyPrompt', card],
   ['copy-prompt', '5a/2 Top of the pull request', 'CopyPromptForCommentsOnThisPage', { alone: true, press: '.gh-header-actions .prr-copy > .prr-anchor > button' }],
-  ['improve', '5b/1 Improve with AI', 'Suggestion', card],
+  ['improve', '5b/1 Improve with AI', 'Reworded', card],
   ['looks-addressed', '6 and 7/Replies and coming back', 'LooksAddressed'],
   ['panel', 'Side panel page', 'NotSubmittedNoHelper', { width: 360, height: 580 }],
   ['preferences', 'Preferences', 'NoHelper', { whole: true }],
@@ -78,7 +78,7 @@ const SCENES: Record<string, Scene> = {
   'ai-review': { panels: [
     { x: 30, y: 130, story: ['Reviewers row', 'Reviewed', { from: '#storybook-root > *', to: '#storybook-root > *', crop: 0, width: 288 }] },
     { x: 332, y: 28, story: ['5a/1 Comment blocks', 'YourPendingAiComment', box(540)] }] },
-  improve: { panels: [{ x: 84, y: 28, story: ['5b/1 Improve with AI', 'Suggestion', box(720)] }] },
+  improve: { panels: [{ x: 84, y: 28, story: ['5b/1 Improve with AI', 'Reworded', box(720)] }] },
   follow: { panels: [
     { x: 24, y: 46, story: ['6 and 7/Replies and coming back', 'LooksAddressed', box(420)] },
     { x: 452, y: 20, story: ['6 and 7/Replies and coming back', 'Draft', box(420)] }] }

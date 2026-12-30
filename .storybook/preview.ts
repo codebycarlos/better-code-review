@@ -11,7 +11,7 @@ import '../extension/ui/annotate.js';
 import '../extension/ui/tracker.js';
 import '../extension/ui/submit-check.js';
 import '../extension/ui/confirm.js';
-import '../extension/ui/ai-panel.js';
+import '../extension/ui/result-box.js';
 import '../extension/ui/reply-panel.js';
 import '../extension/ui/styles.js';
 import '../extension/content/overlay.css';

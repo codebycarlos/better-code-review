@@ -3,7 +3,7 @@
 // data: { kind: 'pending' | 'waiting' | 'posted' | 'quiet', aiReview, convention: { title, text, url, source }, status,
 //         ownPullRequest, file, editor }. 'quiet' is a resolved comment, one you spoke last on, or a status bot's.
 interface PrrCommentData { others?: boolean; agent?: string;
-  replying?: boolean; improveName?: string; improveBusy?: boolean;
+  replying?: boolean; improveName?: string; agentBusy?: boolean;
   kind: 'pending' | 'waiting' | 'posted' | 'quiet';
   aiReview?: unknown;
   /** from the helper, never worked out here; missing without it */
@@ -159,14 +159,17 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     // every action on this comment, behind the one button: run it with the agent, or copy its prompt
     const offered = (pending || waiting || mine) && !(tracked && data.resolved);
     const agent = data.agent || '';
-    const row1 = (id: string, label: string, icon: string, kind: PrrCopyKind, run?: (() => void) | null, disabled?: boolean): PrrAgentRow =>
-      ({ id, label, icon, run: run || null, disabled: !!disabled, copy: () => on.copy(kind) });
+    // while the agent works on this comment, or addresses another, its run is off; copying the prompt still works
+    const row1 = (id: string, label: string, icon: string, kind: PrrCopyKind, run?: (() => void) | null, taken?: boolean): PrrAgentRow => {
+      const off = !!agent && !!(data.agentBusy || taken);
+      return { id, label, icon, run: run || null, disabled: off, why: off ? agent + ' is already running' : null, copy: () => on.copy(kind) };
+    };
     const rows: PrrAgentRow[] = [];
     // Reword is for your own pending comment; the rest are for a posted one, or someone else's
-    if (offered && pending) rows.push(row1('improve-comment', 'Reword', 'pencil', 'reword', data.improve ? () => on.improve() : null, data.improveBusy));
+    if (offered && pending) rows.push(row1('improve-comment', 'Reword', 'pencil', 'reword', data.improve ? () => on.improve() : null));
     else if (offered) {
       rows.push(row1('explain', 'Explain', 'book', 'explain', data.canAgent && on.explain ? () => on.explain!() : null),
-        row1('address', 'Address', 'check', 'address', data.canAgent && !data.addressing && on.address ? () => on.address!() : null),
+        row1('address', 'Address', 'check', 'address', data.canAgent && on.address ? () => on.address!() : null, !!data.addressing),
         row1('check', 'Check changes', 'code-review', 'check', data.check ? () => on.check() : null));
       if (!mine) rows.push(row1('draft', data.saved ? 'Show draft' : 'Draft reply', 'comment', 'draft-reply', data.draft ? () => on.draft() : null));
     }

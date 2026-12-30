@@ -2,7 +2,7 @@
 // port for each job. Needs lib/provider-schema.js, lib/provider-rules.js and lib/settings.js.
 interface PrrAiView { state: string; id: string; name: string; version: string; jobs: string[]; problem: string; detail: string }
 interface PrrJobResult { ok: boolean; state?: string; detail?: string; output?: any; job?: string }
-interface PrrJobRecord { job: string; name: string; ai?: string; pr: string; keys: string[]; state: 'waiting' | 'running' | 'done'; at: number; input?: any; signature?: string; result?: PrrJobResult; cancel?: () => void; read?: boolean; tabs?: number[] }
+interface PrrJobRecord { apply?: any; job: string; name: string; ai?: string; pr: string; keys: string[]; state: 'waiting' | 'running' | 'done'; at: number; input?: any; signature?: string; result?: PrrJobResult; cancel?: () => void; read?: boolean; tabs?: number[] }
 declare var PRR_PROVIDER: {
   handle(msg: any, sender: chrome.runtime.MessageSender): Promise<any>;
   hello(fresh?: boolean): Promise<PrrAiView>;
@@ -170,7 +170,7 @@ declare var PRR_PROVIDER: {
     writing = writing.then(async () => {
       if (!chrome.storage.session) return;
       const all = await stored();
-      const { cancel, input, signature, ...kept } = record;
+      const { cancel, input, signature, apply, ...kept } = record;
       all[record.job] = kept as PrrJobRecord;
       const done = Object.values(all).filter((one) => one.state === 'done' && one.read).sort((a, b) => b.at - a.at);
       for (const old of done.slice(KEPT)) delete all[old.job];
@@ -194,18 +194,22 @@ declare var PRR_PROVIDER: {
     save(record);
     exchange(record.ai!, record.name, record.input, record).then(async (result) => {
       if (result.state === 'unsupported') await hello(true);
+      // only this worker saves what the agent wrote, so two tabs cannot save it twice
+      if (result.ok && record.apply && (root as any).PRR_APPLY) {
+        try { result = Object.assign({}, result, { applied: await (root as any).PRR_APPLY(record.name, record.apply, result) }); } catch (e) { result = Object.assign({}, result, { applied: {} }); }
+      }
       await finish(record, result);
     });
   }
 
-  function enqueue(ai: string, name: string, input: any, tab?: number) {
-    const signature = JSON.stringify([ai, name, input]);
+  function enqueue(ai: string, name: string, input: any, tab?: number, apply?: any) {
+    const signature = JSON.stringify([ai, name, input, apply || null]);
     const same = Array.from(live.values()).find((one) => one.state !== 'done' && one.signature === signature);
     if (same) {
       if (tab !== undefined && !same.tabs!.includes(tab)) same.tabs!.push(tab);
       return same;
     }
-    const record: PrrJobRecord = { job: Date.now().toString(36) + '-' + (++count), name, ai, pr: input.pr.url, keys: (input.comments || []).map((c: any) => c.key), state: 'running', at: Date.now(), input, signature, tabs: tab === undefined ? [] : [tab] };
+    const record: PrrJobRecord = { job: Date.now().toString(36) + '-' + (++count), name, ai, pr: input.pr.url, keys: (input.comments || []).map((c: any) => c.key), state: 'running', at: Date.now(), input, signature, apply, tabs: tab === undefined ? [] : [tab] };
     live.set(record.job, record);
     start(record);
     return record;
@@ -286,7 +290,9 @@ declare var PRR_PROVIDER: {
     return url.startsWith('https://github.com/') ? { pr: prOf(url), tab: sender.tab.id } : null;
   }
 
-  async function run(job: string, given: any, from: PrrJobSender): Promise<PrrJobResult> {
+  async function run(job: string, given: any, from: PrrJobSender, apply?: any): Promise<PrrJobResult> {
+    // where to save belongs to the same pull request as what the job reads
+    if (apply && prOf('https://github.com/' + apply.owner + '/' + apply.repo + '/pull/' + apply.pr) !== prOf(given && given.pr && given.pr.url)) return no('not-allowed');
     if (!from.own && prOf(given && given.pr && given.pr.url) !== from.pr) return no('not-allowed');
     const ai = await hello(false);
     if (ai.state !== 'ready') return no(ai.state, ai.detail);
@@ -294,7 +300,7 @@ declare var PRR_PROVIDER: {
     const made = await inputFor(job, given);
     if (made.refused) return made.refused;
     if (LONG.includes(job)) {
-      const record = enqueue(ai.id, job, made.input, from.tab);
+      const record = enqueue(ai.id, job, made.input, from.tab, apply);
       return { ok: true, job: record.job, state: record.state };
     }
     const got = await exchange(ai.id, job, made.input);
@@ -334,7 +340,7 @@ declare var PRR_PROVIDER: {
       return { ok: true, jobs: jobs.map((one) => ({ job: one.job, name: one.name, state: one.state, keys: one.keys })) };
     }
     if (type !== 'review' && type !== 'reviews' && type !== 'stop' && type !== 'address' && type !== 'addresses' && !LONG.includes(type)) return no('bad-message');
-    return run(type, msg.input, from);
+    return run(type, msg.input, from, msg.save);
   }
 
   // For the worker's own reviews (lib/reviews.js), which has already checked who asked.

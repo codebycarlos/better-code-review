@@ -280,6 +280,24 @@ async function sendOp(op: string, given: unknown, caller: string): Promise<any> 
   return withKept(op, fields, reply);
 }
 
+// What a finished job writes: a reworded pending comment, a pending reply, or an explanation kept here. The answer to each
+// write goes back with the job, by comment.
+(self as any).PRR_APPLY = async (name: string, place: any, result: any) => {
+  const applied: Record<string, any> = {};
+  if (!['improve', 'reply', 'explain'].includes(name)) return applied;
+  const at = { owner: place.owner, repo: place.repo, pr: place.pr };
+  for (const one of result.output.results) {
+    const item = place.items && place.items[one.key];
+    if (!item || one.error || !one.text) continue;
+    try {
+      if (name === 'improve') applied[one.key] = await sendOp(C.op.COMMENT_UPDATE, Object.assign({}, at, { node_id: one.key, text: one.text, seen: item.seen }), 'extension');
+      else if (name === 'reply') applied[one.key] = await sendOp(C.op.REPLY_PENDING, Object.assign({}, at, { comment_id: item.comment_id, text: one.text }), 'extension');
+      else applied[one.key] = await sendOp(C.op.COMMENT_SAVE, Object.assign({}, at, { node_id: one.key, explain: one.text }), 'extension');
+    } catch (e) { applied[one.key] = { ok: false, message: 'It could not be saved.' }; }
+  }
+  return applied;
+};
+
 // The replies a page draws its AI controls from also say whether an AI is connected.
 const AI_FIELD: Record<string, string> = { [C.op.REVIEW_STATUS]: 'commands', [C.op.PR_COMMENTS]: '' };
 async function withAi(op: string, reply: any) {

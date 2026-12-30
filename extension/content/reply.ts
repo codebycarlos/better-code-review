@@ -15,6 +15,9 @@ interface PrrReplyApi {
   busy(node: string): boolean;
   stop(node: string): void;
   openPoints(): PrrPromptComment[];
+  openPointKeys(): string[];
+  failed(node: string): boolean;
+  drawPoints(): void;
   reopenCheck(node: string): void;
   check(node: string, bulk?: PrrReplyBulk): Promise<PrrReplyEnded>;
   checkAll(all?: boolean): Promise<void>;
@@ -219,10 +222,10 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const active = where.activeElement as HTMLElement | null;
     const focused = active && at.body!.contains(active) ? [active.closest<HTMLElement>('[data-kind]')!.dataset.kind, active.dataset.at] : null;
     const parts: HTMLDivElement[] = [];
-    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(check, { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node), prefs: openPreferences, again: () => R.check(node) })));
+    if (check) parts.push(el('div', { 'data-kind': 'check' }, UI.replyPanel.check(Object.assign({ agent: PRR.agentName }, check), { cancel: () => cancelCheck(node), dismiss: () => dismissCheck(node), prefs: openPreferences, again: () => R.check(node) })));
     if (show.draft) parts.push(el('div', { 'data-kind': 'draft' }, UI.replyPanel.draft(Object.assign({ canDraft: R.flags().draft, canImprove: R.flags().improve }, at.draft) as unknown as PrrDraftState, draftHandlers(node))));
     const fresh = parts.find((part) => part.dataset.kind === 'draft');
-    if (fresh) UI.aiPanel.keep(at.body!, fresh, at.draft, (was, now) => was.prrBuilt !== now.value);
+    if (fresh) UI.replyPanel.keep(at.body!, fresh, at.draft, (was, now) => was.prrBuilt !== now.value);
     at.body!.replaceChildren(...parts);
     if (fresh) {
       const field = fresh.querySelector('textarea');
@@ -634,8 +637,8 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const here = ctx;
     await PRR.block.refresh();
     if (!here || !PRR.block.on(here)) return;
-    const list = atOnce(() => undrafted().filter((row) => !only || only.includes(row.node_id)).map((row) => { const state = begin(row.node_id); state.bulk = true; return { row, state, token: state.token }; }));
-    for (let at = 0; at < list.length; at += BATCH) run(list.slice(at, at + BATCH));
+    const list = undrafted().map((row) => row.node_id).filter((node) => !only || only.includes(node));
+    await Promise.all(Array.from({ length: Math.ceil(list.length / BATCH) }, (_, n) => PRR.agent.start('draft', list.slice(n * BATCH, (n + 1) * BATCH))));
   };
 
   // ---- is it addressed ------------------------------------------------------------------------------------------------------------
@@ -683,7 +686,7 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
     const at = entry(node);
     if (at.check && at.check.running) return;
     remember(node, null);
-    const state: PrrReplyCheck = (at.check = { running: true, job: null, jobState: null, problem: null, token: 0 });
+    const state: PrrReplyCheck = (at.check = { running: true, started: Date.now(), job: null, jobState: null, problem: null, token: 0 });
     const stale = () => !held.has(node) || held.get(node)!.check !== state || state.token !== 0;
     let ended: PrrReplyEnded;
     const inCheck = () => { const box = at.body!.querySelector('[data-kind="check"]'); return !!box && box.contains((at.node!.getRootNode() as ShadowRoot).activeElement); };
@@ -738,12 +741,21 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
   };
   R.posted = () => posted().map((r) => r.node_id);
   // what a bulk run waits for, and its Stop
+  R.failed = (node: string) => !!held.get(node)?.check?.problem;
   R.busy = (node: string) => { const at = held.get(node); return !!(at && ((at.draft && at.draft.running) || (at.check && at.check.running))); };
   R.stop = (node: string) => {
     const at = held.get(node);
     if (at && at.check && at.check.running) cancelCheck(node);
     if (at && at.draft && at.draft.running) cancelDraft(node);
   };
+  R.openPointKeys = () => {
+    const out: string[] = [];
+    document.querySelectorAll('.js-comment-body').forEach((body) => {
+      if (BOT.test(authorOf(body))) pointsIn(body).forEach((point) => { const key = pointKey(body, point); if (!pointStatus(key)) out.push(key); });
+    });
+    return out;
+  };
+  R.drawPoints = () => { if (ctx && data()) drawPoints(); };
   R.openPoints = () => {
     const out: PrrPromptComment[] = [];
     document.querySelectorAll('.js-comment-body').forEach((body) => {
@@ -878,17 +890,28 @@ type PrrReplyItem = { row: PrrReplyRow; state: PrrReplyDraft; token: number; fac
       const list = pointsIn(body);
       if (!list.length) return;
       // drawn again when a status was saved somewhere else
-      const held = JSON.stringify([PRR.agentName || '', ...list.map((point) => pointStatus(pointKey(body, point)))]);
+      const keys = list.map((point) => pointKey(body, point));
+      if (PRR.agent) list.forEach((point, n) => PRR.agent.point(keys[n]!, { title: point.title, more: point.more, path: point.path, line: point.line, author }));
+      const stateOf = () => JSON.stringify([PRR.agentName || '', !!(PRR.agent && R.flags().check), !!(PRR.agent && PRR.agent.addressing()),
+        ...keys.map((key) => [pointStatus(key), PRR.agent ? PRR.agent.sig(key) : 0])]);
+      const held = stateOf();
       if (drawn && drawn.dataset.prrPoints === held) return;
       const made = UI.shadow('div', 'prr-block', UI.replyPanel.points(list as (typeof list[number] & PrrPoint)[], {
         agent: PRR.agentName || '',
         setup: openPreferences,
         copy: (point: typeof list[number] & PrrPoint, kind: PrrCopyKind) => copyPoint(point, author, kind),
         status: (point) => pointStatus(pointKey(body, point)),
+        run: PRR.agent && R.flags().check ? (point: typeof list[number] & PrrPoint, kind: PrrCopyKind) => {
+          const key = pointKey(body, point);
+          if (kind === 'address') PRR.agent.address([key]); else PRR.agent.start(kind, [key]);
+        } : null,
+        busy: (point) => !!(PRR.agent && PRR.agent.busy(pointKey(body, point))),
+        addressing: !!(PRR.agent && PRR.agent.addressing()),
+        result: (point) => (PRR.agent ? PRR.agent.box(pointKey(body, point)) : null),
         set: async (point, status) => {
           const key = pointKey(body, point);
           const saved = await PRR.block.save(ctx!, { node_id: key }, { status });
-          if (saved) made.host.dataset.prrPoints = JSON.stringify(list.map((other) => pointStatus(pointKey(body, other))));
+          if (saved) made.host.dataset.prrPoints = stateOf();
           return saved;
         }
       }));

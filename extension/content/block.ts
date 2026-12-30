@@ -425,7 +425,9 @@ interface Prr {
     if (kind === 'earlier') view.aiReview = false;
     if (PRR.reply) Object.assign(view, PRR.reply.footer(row));
     view.agent = PRR.agentName || '';
-    view.canAgent = !!(PRR.agent && PRR.reply.flags().check && !PRR.agent.busy(row.node_id));
+    view.canAgent = !!(PRR.agent && PRR.reply.flags().check);
+    if (view.kind === 'waiting' && view.canAgent) view.check = true;
+    view.agentBusy = !!((PRR.agent && PRR.agent.busy(row.node_id)) || (PRR.reply && PRR.reply.busy(row.node_id)));
     view.addressing = !!(PRR.agent && PRR.agent.addressing());
     view.replying = !!row.pending && threadOf(data, row)[0] !== row;
     offerImprove(view, data, row);
@@ -433,15 +435,13 @@ interface Prr {
   }
   // Improve with AI shows once a pending comment of yours has annotations, and rewrites it by them
   function offerImprove(view: PrrCommentData, data: PrrBlockData, row: PrrBlockRow) {
-    view.improve = !!(PRR.ai && PRR.ai.flags().improve && annotated(data, row) && !PRR.ai.improving(row.node_id));
+    view.improve = !!(PRR.ai && PRR.ai.flags().improve && row.pending && row.mine);
   }
-  // one row of buttons: the AI box's go at the end of the footer's, and the status leads it
-  function oneRow(footer: ReturnType<typeof UI.commentBlock.footer>, ai: Node | null | undefined, node: string) {
+  // the status leads the one row of buttons
+  function oneRow(footer: ReturnType<typeof UI.commentBlock.footer>) {
     if (!footer) return;
-    const actions = footer.root.querySelector('.prr-actions')!, status = footer.status && footer.status.root;
+    const status = footer.status && footer.status.root;
     status?.closest('.prr-actions > *')?.classList.add('prr-lead');
-    const theirs = ai && PRR.ai.actions(node);
-    if (theirs) actions.append(theirs);
   }
   // node id -> the annotations on a comment, yours or another's, kept so an open editor outlives a redraw
   const annotations = new Map<string, PrrAnnotateHandle>();
@@ -529,10 +529,13 @@ interface Prr {
     });
     B.redraw();
   };
+  // a draft you have not sent opens in its box; otherwise the agent writes a pending reply
+  const requestedDraft = (node: string) => !!(held.data && (held.data.data[node] as { draft?: unknown } | undefined)?.draft);
   function handlersFor(ctx: PrrPageCtx, row: PrrBlockRow, said: HTMLElement, rootOf: () => ShadowRoot | undefined) {
     return {
-      draft: () => PRR.reply.draft(row.node_id),
-      check: () => PRR.reply.check(row.node_id),
+      draft: () => { if (requestedDraft(row.node_id)) PRR.reply.draft(row.node_id); else PRR.agent.start('draft', [row.node_id]); },
+      // your posted comment is checked against the newer commits; someone else's is a job like Explain
+      check: () => { if (PRR.reply.footer(row).check) PRR.reply.check(row.node_id); else PRR.agent.start('check', [row.node_id]); },
       explain: () => PRR.agent.explain(row.node_id),
       address: () => PRR.agent.address([row.node_id]),
       showCheck: () => PRR.reply.reopenCheck(row.node_id),
@@ -558,11 +561,11 @@ interface Prr {
     const handlers = handlersFor(ctx, row, said, () => (drawn.get(row.node_id) || {}).root);
     const footer = threaded ? null : UI.commentBlock.footer(view, handlers);
     const buttons = footer && footer.root, convention = UI.commentBlock.convention(view);
-    const ai = PRR.ai && PRR.ai.box(row.node_id), reply = PRR.reply && PRR.reply.box(row.node_id);
-    oneRow(footer, ai, row.node_id);
+    const reply = PRR.reply && PRR.reply.box(row.node_id);
+    oneRow(footer);
     // one order everywhere: what is said, then any reply and AI's suggestion, and the buttons are last
     const notes = annotations.get(row.node_id);
-    const parts: (HTMLElement | null | undefined)[] = [convention, notes && notes.root, said, reply, ai, PRR.agent && PRR.agent.box(row.node_id), buttons];
+    const parts: (HTMLElement | null | undefined)[] = [convention, notes && notes.root, said, reply, PRR.agent && PRR.agent.box(row.node_id), buttons];
     if (!threaded) tellUnsaved(row, said);
     const { host: node, root: shadow } = UI.shadow('div', 'prr-block', ...parts);
     if (p.container.closest('[data-testid="review-thread"]')) node.classList.add('prr-in-thread');
@@ -1080,7 +1083,7 @@ interface Prr {
     const footers = PRR.reply ? rows.map((r) => [r, PRR.reply.footer(r)] as const) : [];
     const checked = (footers.find(([, f]) => f.check) || [])[0];
     view.posted = footers.some(([, f]) => f.posted);
-    view.check = !!checked;
+    view.check = !!checked || (view.kind === 'waiting' && !!view.canAgent);
     const shut = (footers.find(([, f]) => f.shut) || [])[0];
     view.shut = !!shut;
     // Improve with AI is for the last comment of yours here that has annotations
@@ -1100,7 +1103,7 @@ interface Prr {
     view.failed = refused.has(thread);
     view.busy = resolving.has(thread);
     const target = noted || row;
-    const signature = JSON.stringify([target.node_id, PRR.ai && PRR.ai.stage(target.node_id), !!(PRR.ai && PRR.ai.box(target.node_id)), view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.agent, view.improve, view.canAgent, view.addressing, PRR.agent && PRR.agent.sig(row.node_id), view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
+    const signature = JSON.stringify([target.node_id, view.newReply, view.submitted, view.resolved, view.canResolve, view.failed, view.busy, thread, row.node_id, kind, row.ai, view.place, view.agent, view.improve, view.canAgent, view.addressing, view.agentBusy, PRR.agent && PRR.agent.sig(row.node_id), view.status, view.posted, checked && checked.node_id, shut && shut.node_id, own(data), editor, PRR.reply && PRR.reply.sig(row)]);
     let bar = bars.get(card);
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       // by its action first: the words of the status button change with the status
@@ -1136,7 +1139,7 @@ interface Prr {
       const footer = UI.commentBlock.footer(view, handlers);
       if (!footer) return null;
       // AI's box stays under its comment and only its buttons come to this row
-      oneRow(footer, PRR.ai && PRR.ai.box(target.node_id), target.node_id);
+      oneRow(footer);
       const { host: node, root } = UI.shadow('div', 'prr-block', said, footer.root);
       node.classList.add('prr-thread');
       node.dataset.prrBlock = String(row.node_id);
@@ -1190,7 +1193,7 @@ interface Prr {
       const card = cards[at];
       if (card) threads.set(card, { p, row, kind });
       annotate(ctx, data!, p, row);
-      const signature = JSON.stringify([kind, row.ai, row.number, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, PRR.ai && PRR.ai.stage(key), own(data!), editor, PRR.agentName, !!(PRR.ai && PRR.ai.box(key)), PRR.reply && PRR.reply.sig(row), PRR.agent && PRR.agent.sig(key), !!(PRR.agent && PRR.agent.addressing()), !!(PRR.reply && PRR.reply.flags().check)]);
+      const signature = JSON.stringify([kind, row.ai, row.number, conventionOf(row), Object.assign({}, data!.data[key], { request: undefined }), !!card, own(data!), editor, PRR.agentName, PRR.reply && PRR.reply.sig(row), PRR.agent && PRR.agent.sig(key), !!(PRR.agent && PRR.agent.addressing()), !!(PRR.reply && PRR.reply.flags().check)]);
       const had = drawn.get(key);
       seen.add(key);
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { placeButtons(p, key, had.pops, had.root); const fitted = tend(p, had, spots[at]!); if (fitted) fits.push(fitted); return; }
@@ -1357,7 +1360,7 @@ interface Prr {
     const ctx = last.ctx, row = hit.row;
     const list = [];
     const flags: Partial<PrrAiFlags> = PRR.ai ? PRR.ai.flags() : {};
-    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Reword', run: () => PRR.ai.openImprove(row.node_id) });
+    if (flags.improve && row.pending && row.mine) list.push({ key: 'improve', label: 'Reword', run: () => PRR.ai.rewrite(row.node_id) });
     // the helper finds your copy of the repository, so without it there is nothing to open
     if (row.path && last.data && !last.data.alone) list.push({ key: 'editor', label: 'Open in ' + (editor || 'editor'), run: () => {
       openInEditor(ctx!, row, document.activeElement as HTMLElement | null, (said, links = []) => {

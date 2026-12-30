@@ -1,9 +1,9 @@
 // Annotations on your own pending comments: highlighted words, or all of them, and what should change.
-import '../extension/ui/ai-panel.js';
+import '../extension/ui/result-box.js';
 import { screen, comment, file, thread, top, press, seen, BODY } from './page.ts';
 import type { CommentOptions } from './page.ts';
 
-export default { title: '5a/3 Annotations', parameters: { ui: ['annotate', 'markdown', 'comment-block', 'ai-panel', 'copy-prompt'] } };
+export default { title: '5a/3 Annotations', parameters: { ui: ['annotate', 'markdown', 'comment-block', 'result-box', 'copy-prompt'] } };
 
 const whole = (text: string) => '- ' + JSON.stringify(text.replaceAll('`', '').replaceAll('\n\n', '\n')) + ': Say what the reader should do first, then why.';
 const WANTED = whole(BODY), LONG = BODY + '\n\nCheck `item` first. Then add a test.';

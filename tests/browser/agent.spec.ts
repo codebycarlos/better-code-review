@@ -16,7 +16,7 @@ const open = async (page: import('playwright').Page, item: string) => {
 
 test('Explain shows the answer under the comment, and Dismiss removes it', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {
   await open(page, 'explain');
-  await page.getByText('The agent is explaining').waitFor();
+  await page.getByText(/is explaining/).waitFor();
   await A.started(page);
   await page.evaluate(() => {
     const job = Object.values((window as any).fake.jobs).at(-1) as any;
@@ -25,13 +25,13 @@ test('Explain shows the answer under the comment, and Dismiss removes it', { ski
   await page.clock.runFor(600);
   await page.getByText('It guards an empty list.').waitFor();
   assert.ok(await page.getByText('only visible to you').isVisible());
-  await page.getByRole('button', { name: 'Dismiss Explain' }).click();
+  await page.getByRole('button', { name: /^Dismiss: Explanation/ }).click();
   await page.getByText('It guards an empty list.').waitFor({ state: 'detached' });
 }));
 
 test('Address runs once, sets Addressed and shows the commit', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {
   await open(page, 'address');
-  await page.getByText('The agent is addressing this').waitFor();
+  await page.getByText(/is addressing this/).waitFor();
   await page.waitForFunction(() => (window as any).fake.run);
   await page.evaluate(() => {
     const run = (window as any).fake.run;
@@ -42,6 +42,29 @@ test('Address runs once, sets Addressed and shows the commit', { skip: S.skip, t
   await page.getByText('Guarded the empty list.').waitFor();
   assert.ok(await page.getByRole('link', { name: 'Guard the empty list' }).isVisible());
   await page.getByRole('button', { name: /Status: Addressed/ }).first().waitFor();
+}));
+
+test('Stop before a commit changes nothing', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {
+  await open(page, 'address');
+  await page.waitForFunction(() => (window as any).fake.run);
+  await page.getByRole('button', { name: 'Stop: Address' }).click();
+  await page.clock.runFor(6000);
+  await page.getByText('Stopped. Nothing changed').waitFor();
+}));
+
+test('Stop after a commit offers Revert, which undoes it', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {
+  await open(page, 'address');
+  await page.waitForFunction(() => (window as any).fake.run);
+  await page.evaluate(() => Object.assign((window as any).fake.run, { commits: [{ hash: 'a'.repeat(40), title: 'Guard the empty list', description: '', url: 'https://github.com/o/r/commit/' + 'a'.repeat(40) }] }));
+  await page.getByRole('button', { name: 'Stop: Address' }).click();
+  // the dialog's buttons sit in a closed shadow root: the keyboard reaches them, from Leave it to Revert
+  await page.waitForSelector('[data-prr-confirm="open"]', { state: 'attached' });
+  await page.clock.runFor(200);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(2000);
+  await page.getByText('Reverted', { exact: true }).first().waitFor();
+  assert.equal(await page.evaluate(() => (window as any).fake.calls.filter((c: string) => c === 'revert').length), 1);
 }));
 
 test('Marked comments addresses every marked comment in one run, with one row', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {

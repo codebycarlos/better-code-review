@@ -15,7 +15,7 @@ function extend(opts: Record<string, unknown>) {
     commits: [{ sha: 'b'.repeat(40), message: 'guard', author: 'me', date: '', merge: false, touches: state.touches, path: 'src/a.ts', start: 12, end: 12, diff: '@@ -12 +12 @@\n-return price;\n+return item ? price : 0;' }] });
   (window as any).chrome.runtime.sendMessage = async (m: any) => {
     const f = m.fields || {};
-    const mine: Record<string, number> = { reply_drafts: 1, reply_draft_save: 1, reply_send: 1, reply_facts: 1, since_check: 1, start_review: 1 };
+    const mine: Record<string, number> = { reply_drafts: 1, reply_draft_save: 1, reply_send: 1, reply_facts: 1, since_check: 1, start_review: 1, revert: 1 };
     if (m.type !== 'row.op' || !mine[m.op]) {
       const out = await first(m);
       if (m.op === 'pr_comments') out.author = state.author;
@@ -32,6 +32,7 @@ function extend(opts: Record<string, unknown>) {
       return state.send || { ok: true, sent: true, reply_id: 99, url: 'https://github.com/acme/widgets/pull/42#discussion_r99', message: 'Reply sent.' };
     }
     if (m.op === 'reply_facts') return { ok: true, head: 'c'.repeat(40), facts: Object.fromEntries(f.comment_ids.map((id: number) => [String(id), facts(id)])) };
+    if (m.op === 'revert') return { ok: true, reverted: true, commits: [{ hash: '5d6e7f8', title: 'Revert "Round each line after summing"', description: 'This reverts commit 1a2b3c4.', url: 'https://github.com/acme/widgets/commit/5d6e7f8' }] };
     if (m.op === 'start_review') { state.started.push(f); return { ok: true, started: true }; }
     const s = state.since || {};
     return { ok: true, head: s.head || 'c'.repeat(40), review: { sha: 'd'.repeat(40) }, force_pushed: !!s.forced, new_commits: s.commits == null ? 2 : s.commits, since_command: s.command !== false,

@@ -26,7 +26,7 @@ function fake(setup: Record<string, unknown>) {
     if (m.op === 'pr_comments') return { ok: true, viewer: 'me', author: 'sam-k', state: 'open', comments: JSON.parse(JSON.stringify(state.rows)), data: JSON.parse(JSON.stringify(state.data)), ai: 'on' };
     if (m.op === 'comment_save') {
       const now: any = Object.assign({}, state.data[f.node_id]);
-      ['status', 'suggestion', 'asked'].forEach((k) => { if (k in f) now[k] = f[k] || undefined; });
+      ['status', 'suggestion', 'asked', 'explain', 'job'].forEach((k) => { if (k in f) now[k] = f[k] || undefined; });
       state.data[f.node_id] = now;
       return Object.assign({ ok: true, node_id: f.node_id }, now);
     }
@@ -44,7 +44,7 @@ function fake(setup: Record<string, unknown>) {
     if (type === 'ai.hello') return { ok: true, ai: { state: state.command === 'ok' ? 'ready' : 'silent', name: 'Test AI', jobs: state.offers || ['improve', 'reply', 'check'] } };
     if (['ai.improve', 'ai.reply', 'ai.check', 'ai.explain'].includes(type)) {
       const job = 'job' + (++made);
-      state.jobs[job] = { kind: type.slice(3), input: JSON.parse(JSON.stringify(m.input)), reply: { ok: true, job, state: 'running' } };
+      state.jobs[job] = { kind: type.slice(3), input: JSON.parse(JSON.stringify(m.input)), save: m.save, reply: { ok: true, job, state: 'running' } };
       return { ok: true, job, state: 'running' };
     }
     const found = state.jobs[m.job];
@@ -52,10 +52,28 @@ function fake(setup: Record<string, unknown>) {
       (window as any).fake.run = { id: 'run1', created_at: new Date().toISOString(), state: 'running', progress: {}, message: null, details: null, folder: '/tmp/x', results: [], commits: [], keys: m.input.comments.map((c: any) => c.key) };
       return { ok: true, output: { id: 'run1' } };
     }
+    if (type === 'ai.stop') { const run = (window as any).fake.run; if (run && run.state === 'running') run.state = 'stopped'; return { ok: true, output: {} }; }
     if (type === 'ai.addresses') return { ok: true, output: { runs: (window as any).fake.run ? [(window as any).fake.run] : [] } };
     if (type === 'ai.job') return found ? found.reply : { ok: false, state: 'lost' };
     if (type === 'ai.cancel' && found) { Object.assign(found.reply, { state: 'done', result: { ok: false, state: 'cancelled' } }); return { ok: true }; }
     return { ok: false, state: 'bad-message' };
+  };
+  // what the service worker writes when a job ends, and answers with it
+  const apply = (one: any, results: any[]) => {
+    const applied: Record<string, unknown> = {};
+    results.forEach((r: any) => {
+      const item = one.save && one.save.items[r.key];
+      if (!item || !r.text) return;
+      if (one.kind === 'improve') {
+        applied[r.key] = answer({ type: 'row.op', op: 'comment_update', fields: { node_id: r.key, text: r.text, seen: item.seen } });
+      } else if (one.kind === 'reply') {
+        state.calls.push('reply_pending');
+        applied[r.key] = state.pendingReply ? { ok: false, reason: 'pending-reply' } : { ok: true, added: true };
+      } else if (one.kind === 'explain') {
+        applied[r.key] = answer({ type: 'row.op', op: 'comment_save', fields: { node_id: r.key, explain: r.text } });
+      }
+    });
+    return applied;
   };
   // value: {comment} for Improve, {answer} for Check; more: for Improve, the whole result of a job that failed
   state.finish = (job: string, value: any, more?: any) => {
@@ -70,7 +88,7 @@ function fake(setup: Record<string, unknown>) {
       return { key: c.key, text: value && (value.comment) };
     };
     const done = more && more.ok === false ? more : { ok: true, output: { results: one.input.comments.map(result).filter(Boolean) } };
-    return Object.assign(one.reply, { state: 'done', result: done });
+    return Object.assign(one.reply, { state: 'done', result: done.ok ? Object.assign({ applied: apply(one, done.output.results) }, done) : done });
   };
   // GitHub's edit boxes, holding what was saved. The classic fixture's script fills its own, from __fixtureRaw, once the
   // menu is opened, and its form shows when Edit is pressed. The React page gets its boxes here, already open.

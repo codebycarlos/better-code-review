@@ -5,7 +5,7 @@ interface PrrWhere { owner?: unknown; repo?: unknown; pr?: unknown; node_id?: un
 interface PrrAiCheck { answer: string; why: string; sha: string }
 interface PrrDraft { text: string; at: string }
 // `seen_id` goes with Addressed: the number of the latest comment in the thread when it was marked (lib/marks.ts).
-interface PrrKeptShown { status?: string | null; seen_id?: string | null; suggestion?: string | null; ai?: PrrAiCheck | null; request?: string | null }
+interface PrrKeptShown { status?: string | null; seen_id?: string | null; suggestion?: string | null; ai?: PrrAiCheck | null; request?: string | null; job?: string | null; explain?: string | null }
 // `note`: a private note saved by an earlier version. It is no longer shown, and is left where it is.
 interface PrrKeptEntry extends PrrKeptShown { note?: string; status_at?: string; draft?: PrrDraft; updated_at?: string }
 // `was` is what the writer believes is kept: a write made from older words is refused, and the reply carries the newer ones.
@@ -36,7 +36,7 @@ declare var PRR_KEEP: {
   const DRAFT_MAX = 65000, WHY_MAX = 300, REQUEST_MAX = DRAFT_MAX;
   const NODE = /^[A-Za-z0-9_+\/=:.-]{1,120}$/;
   const OWNER = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/, REPO = /^(?!\.\.?$)[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}$/;
-  const SHOWN = ['status', 'seen_id', 'suggestion', 'ai', 'request'];
+  const SHOWN = ['status', 'seen_id', 'suggestion', 'ai', 'request', 'job', 'explain'];
 
   class Refused extends Error {
     declare state: string;
@@ -156,13 +156,15 @@ declare var PRR_KEEP: {
     seen_id: (v) => v === null || (typeof v === 'string' && /^[0-9]{1,15}$/.test(v)),
     suggestion: (v) => v === null || (typeof v === 'string' && NODE.test(v)),
     ai: (v) => v === null || isAi(v),
+    job: (v) => v === null || (typeof v === 'string' && NODE.test(v)),
+    explain: (v) => v === null || (typeof v === 'string' && v.length <= DRAFT_MAX),
     request: (v) => v === null || (typeof v === 'string' && v.length <= REQUEST_MAX)
   };
 
   // A status (null clears it), the waiting suggestion or the last AI check.
   async function save(fields: PrrSaveFields) {
     const names = SHOWN.filter((name) => fields && fields[name as keyof PrrSaveFields] !== undefined);
-    if (!names.length) refuse('status, suggestion, ai or request is needed');
+    if (!names.length) refuse('status, suggestion, ai, request, job or explain is needed');
     names.forEach((name) => { if (!VALID[name](fields[name as keyof PrrSaveFields])) refuse(name + ' is not usable'); });
     if (fields.seen_id && fields.status !== 'addressed' && fields.status !== 'reply') refuse('seen_id goes with the status addressed or reply');
     let conflict: string | null = null;

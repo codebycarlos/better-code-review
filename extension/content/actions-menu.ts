@@ -401,52 +401,68 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     });
     return out;
   }
-  // one row over a bulk run: how many are done, how long it has taken, and Stop. One failure does not stop the others.
-  async function bulk(words: string, nodes: string[], busy: (node: string) => boolean, stop: (node: string) => void, start: () => unknown) {
+  // one row over a bulk run: how many are done, how long it has taken, and Stop. One failure does not stop the others, and
+  // the row then says how many failed, as the header button does, until it is dismissed.
+  let bulking = false, failures = 0;
+  async function bulk(words: string, nodes: string[], busy: (node: string) => boolean, stop: (node: string) => void, start: () => unknown, failed: (node: string) => boolean) {
     const slot = H.actions();
     if (!slot) { await start(); return; }
-    const count = el('span', { role: 'status' }), time = el('span', { 'aria-hidden': 'true' });
-    const halt = UI.kit.button('Stop', {}, 'small');
-    const row = UI.shadow('div', 'prr-page-actions', el('p', {}, count, ' ', time, ' ', halt)).host;
+    document.querySelector('[data-prr-bulk]')?.remove();
+    bulking = true;
+    failures = 0;
+    const count = el('span', { role: 'status' }), halt = UI.kit.button('Stop', { 'aria-label': 'Stop ' + (PRR.agentName || 'the agent') }, 'small');
+    const began = Date.now(), time = UI.resultBox.timer(began);
+    const drawn = UI.shadow('div', 'prr-page-actions', el('p', {}, count, ' ', time, ' ', halt)), row = drawn.host;
     row.dataset.prrBulk = '';
     slot.parent.insertBefore(row, slot.before);
-    const began = Date.now();
-    let started = false, stopped = false, said = '';
-    halt.addEventListener('click', () => { stopped = true; nodes.filter(busy).forEach(stop); });
+    PRR.block.redrawBar();
+    let started = false, stopped = false, said = '', done = 0;
+    halt.addEventListener('click', () => { stopped = true; done = nodes.length - nodes.filter(busy).length; nodes.filter(busy).forEach(stop); });
     Promise.resolve(start()).finally(() => { started = true; });
     for (;;) {
       const left = nodes.filter(busy).length, seconds = Math.round((Date.now() - began) / 1000);
       const now = words + ' \u00b7 ' + (nodes.length - left) + ' of ' + nodes.length + ' done';
       if (now !== said) count.textContent = said = now;
-      time.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
       if (stopped || (!left && (started || seconds > 2))) break;
-      await new Promise((done) => setTimeout(done, 500));
+      await new Promise((next) => setTimeout(next, 500));
     }
-    row.remove();
+    bulking = false;
+    failures = nodes.filter(failed).length;
+    const rest = nodes.length - done;
+    const summary = stopped ? 'Stopped. ' + done + ' of ' + nodes.length + ' finished. ' + (rest === 1 ? 'The other one wasn\u2019t changed.' : 'The other ' + rest + ' weren\u2019t changed.')
+      : failures ? (nodes.length - failures) + ' done, ' + failures + ' failed.' : UI.kit.plural(nodes.length, 'comment', 'comments') + ' done.';
+    const close = UI.kit.button('Dismiss', {}, 'small');
+    close.addEventListener('click', () => { row.remove(); failures = 0; PRR.block.redrawBar(); copyButton?.focus(); });
+    time.remove();
+    halt.replaceWith(close);
+    count.textContent = summary;
+    PRR.block.redrawBar();
   }
   const points = () => (PRR.reply ? PRR.reply.openPoints() : []);
   function agentRows(ctx: PrrPageCtx, data: PrrPageData, agent: string): PrrAgentRow[] {
     const plan = planned(data), found = points();
     const of = (action: PrrAction) => plan.filter((one) => one.action === action).map((one) => one.row.node_id);
-    const reword = of('reword'), reply = of('draft-reply'), address = of('address').length + found.length;
+    const reword = of('reword'), reply = of('draft-reply'), pointKeys: string[] = PRR.reply ? PRR.reply.openPointKeys() : [], address = of('address').length + pointKeys.length;
     const marked = reword.length + reply.length + address;
     const posted = PRR.reply ? PRR.reply.posted() : [];
     const parts = [address && 'Address ' + address, reply.length && 'Draft reply ' + reply.length, reword.length && 'Reword ' + reword.length].filter(Boolean);
     const flags: { draft?: boolean; check?: boolean } = PRR.reply ? PRR.reply.flags() : {};
     // the agent cannot yet address: with anything to address, the row gives the one prompt instead of running part of it
-    // summary points have no agent run yet, so a plan holding one is copied instead
-    const addressable = !address || (!found.length && !!PRR.agent && !!flags.check && !PRR.agent.addressing());
-    const toAddress = of('address');
+    const addressable = !address || (!!PRR.agent && !!flags.check && !PRR.agent.addressing());
+    const toAddress = of('address').concat(pointKeys);
+    // while a bulk run is on, or an Address run it would need, neither row runs
+    const taken = !!agent && (bulking || (!!address && !!PRR.agent?.addressing()));
     const runs = addressable && marked && (!reword.length || (PRR.ai && PRR.ai.flags().improve)) && (!reply.length || flags.draft);
     return [
       { id: 'marked', label: 'Marked comments', count: data.partial ? null : marked, sub: marked ? parts.join(' \u00b7 ') : 'Nothing is marked for action.',
-        tip: 'Address comments', disabled: !marked, copyOff: !marked,
-        run: runs ? () => bulk(agent + ' is working on the marked comments', reword.concat(reply, toAddress), (node) => !!PRR.agent?.busy(node) || !!(PRR.ai && PRR.ai.improving(node)) || !!PRR.reply?.busy(node),
-          (node) => { if (toAddress.includes(node)) PRR.agent.stop(node); else { PRR.ai?.stop(node); PRR.reply?.stop(node); } }, () => Promise.all([reword.length ? PRR.ai.improveAll() : null, reply.length ? PRR.reply.draftAll(reply) : null, toAddress.length ? PRR.agent.address(toAddress) : null])) : null,
+        tip: 'Address comments', disabled: !marked || taken, why: taken ? agent + ' is already running' : null, copyOff: !marked,
+        run: runs ? () => bulk(agent + ' is working on the marked comments', reword.concat(reply, toAddress), (node) => !!PRR.agent?.busy(node), (node) => PRR.agent.stop(node),
+          () => Promise.all([reword.length ? PRR.ai.improveAll() : null, reply.length ? PRR.reply.draftAll(reply) : null, toAddress.length ? PRR.agent.address(toAddress) : null]),
+          (node) => !!PRR.agent?.failed(node)) : null,
         copy: () => PRR.block.copyMarked(ctx, planned, found) },
       { id: 'check', label: 'Check changes', count: data.partial ? null : posted.length, sub: posted.length ? 'All posted comments' : 'No posted comments to check.',
-        tip: 'Check changes', disabled: !posted.length, copyOff: !posted.length,
-        run: flags.check ? () => bulk(agent + ' is checking changes', posted, (node) => PRR.reply.busy(node), (node) => PRR.reply.stop(node), () => PRR.reply.checkAll(true)) : null,
+        tip: 'Check changes', disabled: !posted.length || (!!agent && bulking), why: !!agent && bulking ? agent + ' is already running' : null, copyOff: !posted.length,
+        run: flags.check ? () => bulk(agent + ' is checking changes', posted, (node) => PRR.reply.busy(node), (node) => PRR.reply.stop(node), () => PRR.reply.checkAll(true), (node) => PRR.reply.failed(node)) : null,
         copy: () => PRR.block.copy(ctx, 'bulk-check', (fresh) => fresh.comments.filter((r) => posted.includes(r.node_id))) },
     ];
   }
@@ -463,7 +479,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     // nothing of yours to work on or to check: no button
     const rows = agentRows(ctx, data, agent);
     const any = pendingRows(data).length || rows.some((r) => !r.disabled);
-    const want = JSON.stringify([ctx.onFiles, agent, any, rows.map((r) => [r.count, r.sub, !!r.run]), review.running, data.state, !!data.loading, !!(data.partial || data.unread), colleague, unsent]);
+    const want = JSON.stringify([ctx.onFiles, agent, any, rows.map((r) => [r.count, r.sub, !!r.run, r.disabled]), failures, review.running, data.state, !!data.loading, !!(data.partial || data.unread), colleague, unsent]);
     // Overview's bar: GitHub fills it after ours are there, and ours stay before its Submit review
     const astray = !!bar && !!slot.before && (!!slot.lead || !!H.overviewBar(slot.parent as Element)) && bar.host.nextSibling !== slot.before;
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && !astray && (signature === want || (menuOpen() && !(bar.early && !data.loading)))) return;
@@ -474,6 +490,10 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     if (bar) bar.host.remove();
     const copy = any ? UI.agentMenu.build({ agent, rows, bulk: true, failed: () => say('danger', UI.notice.WORDS.copy),
       setup: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' }) }) : null;
+    if (copy && failures) {
+      copy.button.querySelector('.prr-icon:last-child')?.before(el('span', { class: 'prr-bulk-failed' }, failures + ' failed'));
+      copy.button.setAttribute('aria-label', (agent || 'AI') + ' actions, ' + failures + ' failed');
+    }
     let finish: HTMLAnchorElement | null = null;
     if (!ctx.onFiles && unsent) {
       const words = comments(unsent).replace(' ', ' pending ');

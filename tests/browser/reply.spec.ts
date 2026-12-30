@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const A = require('./reply-support.ts');
-const { S, started, finish, calls, reload } = A;
+const { S, started, finish, calls } = A;
 
 let browser: import('playwright').Browser;
 const launch = async () => browser || (browser = await S.playwright.chromium.launch({ executablePath: S.chromePath, headless: true }));
@@ -13,30 +13,26 @@ const it = (name: any, setup: any, run: any) => test(name, { skip: S.skip, timeo
 const panel = (page: import('playwright').Page) => page.locator('.prr-reply').first();
 const aiActions = (page: import('playwright').Page) => page.getByRole('button', { name: / actions, / }).first();
 const draftButton = (page: import('playwright').Page) => page.locator('.prr-agent:popover-open [data-item="draft"]');
-const startDraft = async (page: import('playwright').Page) => { await aiActions(page).click(); await draftButton(page).click(); await panel(page).getByRole('button', { name: 'Draft reply', exact: true }).click(); };
 const send = (page: import('playwright').Page) => panel(page).getByRole('button', { name: 'Reply', exact: true });
 const box = (page: import('playwright').Page) => panel(page).getByPlaceholder('Write your reply');
 const sends = (page: import('playwright').Page) => page.evaluate(() => window.fake.sends);
-const draft = async (page: import('playwright').Page, value?: any) => {
-  await startDraft(page);
-  await started(page);
-  await finish(page, 'job1', value || { view: 'agrees', state: 'changed', reply: 'The guard is in.', proof: [{ sha: A.SHA.slice(0, 7), path: 'src/a.ts' }], note: '' });
-  await panel(page).getByRole('button', { name: 'Reword' }).waitFor();
-};
 
-it('a draft waits in an editable box with its proof, and nothing is sent by drafting', {}, async (page: import('playwright').Page) => {
+it('Draft reply saves a pending reply and sends nothing', {}, async (page: import('playwright').Page) => {
   await A.arrange(page, 'waiting');
-  await draft(page);
-  assert.strictEqual(await box(page).inputValue(), 'The guard is in.');
-  assert.match(await panel(page).textContent(), /The agent agrees with this comment\. See: bbbbbbb, src\/a\.ts/);
-  assert.match(await panel(page).textContent(), /Not sent until you press Reply/);
-  assert.doesNotMatch(await panel(page).textContent(), /Only you see this/);
+  await aiActions(page).click();
+  await draftButton(page).click();
+  await started(page);
+  await finish(page, 'job1', { reply: 'The guard is in.' });
+  await page.clock.runFor(1500);
+  await page.getByText('The guard is in.').waitFor();
+  assert.strictEqual(await calls(page, 'reply_pending'), 1);
   assert.strictEqual((await sends(page)).length, 0);
 });
 
 it('a script click and a made-up event send nothing', {}, async (page: import('playwright').Page) => {
-  await A.arrange(page, 'waiting');
-  await draft(page);
+  // a draft your coding session saved waits in the reply box
+  await A.arrange(page, 'waiting', { drafts: { N5000001: { text: 'The guard is in.' } } });
+  await box(page).waitFor();
   await send(page).evaluate((b) => { (b as any).click(); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
   await page.clock.runFor(400);
   assert.strictEqual((await sends(page)).length, 0);

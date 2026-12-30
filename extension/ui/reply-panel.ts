@@ -26,12 +26,14 @@ interface PrrDraftOn {
   undo(): void;
   prefs?(): void;
 }
-interface PrrCheckState { running?: boolean; problem?: PrrReplyProblem | null; answer?: { answer: string; why?: string | null; sha: string; old?: boolean } | null; folded?: boolean }
+interface PrrCheckState { running?: boolean; agent?: string; started?: number; problem?: PrrReplyProblem | null; answer?: { answer: string; why?: string | null; sha: string; old?: boolean } | null; folded?: boolean }
 interface PrrPoint { where: string; title: string }
+type PrrKeptField = (HTMLInputElement | HTMLTextAreaElement) & { prrOwner?: unknown; prrBuilt?: string };
 interface PrrReplyPanel {
+  keep(old: Element, fresh: Element, owner: unknown, changed: (was: PrrKeptField, field: PrrKeptField) => unknown): void;
   draft(state: PrrDraftState, on: PrrDraftOn): HTMLDivElement;
   check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void; prefs?(): void }): HTMLDivElement;
-  points<P extends PrrPoint>(list: P[], on: { agent?: string; setup?: () => void; copy(point: P, kind: PrrCopyKind): boolean | Promise<boolean>; status(point: P): string | null; set(point: P, status: PrrStatusName | null): Promise<boolean> }): HTMLDetailsElement;
+  points<P extends PrrPoint>(list: P[], on: { agent?: string; setup?: () => void; copy(point: P, kind: PrrCopyKind): boolean | Promise<boolean>; status(point: P): string | null; set(point: P, status: PrrStatusName | null): Promise<boolean>; run?: ((point: P, kind: PrrCopyKind) => void) | null; busy?(point: P): boolean; addressing?: boolean; result?(point: P): HTMLElement | null }): HTMLDetailsElement;
 }
 interface PrrUi { replyPanel: PrrReplyPanel }
 
@@ -123,16 +125,17 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   // {running, problem, answer: {answer, why, sha, old} | null, folded}
   const ANSWERS: Record<string, string> = { addressed: 'Looks addressed.', partly: 'Partly addressed.', not_addressed: 'Not addressed yet.' };
   function check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void; prefs?(): void }) {
-    const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': 'Agent check of this comment' });
+    const agent = state.agent || 'The agent';
+    if (state.running) return UI.resultBox.box({ running: true, started: state.started, action: 'Check changes', words: agent + ' is checking what changed' }, { stop: on.cancel });
+    const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': agent + ' check of this comment' });
     const a = state.answer;
     const close = !state.running && (a || state.problem)
       ? UI.kit.button(icon('x'), { 'aria-label': 'Close', 'data-at': 'close' }, 'icon', 'small', 'quiet') : null;
     if (close) close.addEventListener('click', () => on.dismiss());
-    const title = a && a.old ? 'Earlier agent check' : 'Agent check';
+    const title = a && a.old ? 'Earlier ' + (state.agent || 'agent') + ' check' : (state.agent || 'Agent') + ' check';
     let verdict = '', body: HTMLParagraphElement[] = [];
-    if (state.running) box.append(working('The agent is checking what changed', on));
-    else if (a) {
-      verdict = ANSWERS[a.answer] || 'The agent could not tell.';
+    if (a) {
+      verdict = ANSWERS[a.answer] || agent + ' could not tell.';
       body = [el('p', { class: a.old ? 'prr-muted' : null }, verdict, ...coded(a.why ? ' ' + a.why : '')),
         el('p', { class: 'prr-muted prr-help' }, 'Checked commit ' + a.sha.slice(0, 7) + '.', a.old ? ' Commits were pushed since this check.' : '')];
     }
@@ -147,12 +150,16 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   }
 
   // [{ where, title }]; on.copy(point) answers true or false. on.status(point) is the point's own status, on.set saves it
-  function points<P extends PrrPoint>(list: P[], on: { agent?: string; setup?: () => void; copy(point: P, kind: PrrCopyKind): boolean | Promise<boolean>; status(point: P): string | null; set(point: P, status: PrrStatusName | null): Promise<boolean> }) {
+  function points<P extends PrrPoint>(list: P[], on: { agent?: string; setup?: () => void; copy(point: P, kind: PrrCopyKind): boolean | Promise<boolean>; status(point: P): string | null; set(point: P, status: PrrStatusName | null): Promise<boolean>;
+    run?: ((point: P, kind: PrrCopyKind) => void) | null; busy?(point: P): boolean; addressing?: boolean; result?(point: P): HTMLElement | null }) {
     const failed = el('div', {});
     const items = list.map((point) => {
       const menu = UI.agentMenu.build({ agent: on.agent || '', setup: on.setup, failed: () => failed.replaceChildren(UI.notice.build({ text: UI.notice.WORDS.copy }).root),
         rows: ([['explain', 'Explain', 'book'], ['address', 'Address', 'check'], ['check', 'Check changes', 'code-review']] as const)
-          .map(([kind, label, icon]) => ({ id: kind, label, icon, copy: () => on.copy(point, kind) })) });
+          .map(([kind, label, icon]) => {
+          const off = !!on.run && (!!on.busy?.(point) || (kind === 'address' && !!on.addressing));
+          return { id: kind, label, icon, run: on.run ? () => on.run!(point, kind) : null, disabled: off, why: off ? (on.agent || 'The agent') + ' is already running' : null, copy: () => on.copy(point, kind) };
+        }) });
       menu.button.classList.add('prr-square');
       menu.button.setAttribute('aria-label', menu.name + ', ' + point.where);
       menu.button.addEventListener('click', () => failed.replaceChildren());
@@ -166,10 +173,36 @@ interface PrrUi { replyPanel: PrrReplyPanel }
         made.menu?.button.setAttribute('aria-label', made.menu.button.textContent!.trim() + ', ' + point.where);
         return made.root;
       };
-      return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), state(on.status(point)), menu.root);
+      return el('li', { class: 'prr-point' }, el('div', { class: 'prr-point-words' }, el('code', {}, point.where), el('span', {}, point.title)), state(on.status(point)), menu.root, on.result?.(point) || null);
     });
     return el('details', { class: 'prr-points' }, el('summary', {}, UI.kit.icon('closed'), plural(list.length, 'more point', 'more points') + ' folded inside this summary'), el('ul', {}, ...items), failed);
   }
 
-  UI.replyPanel = { draft, check, points };
+  // The field being typed in stays the same element from one drawing to the next, so the cursor does not move.
+  // `fresh` is the drawing about to be shown; `changed` says that its text is new and replaces what is in the field.
+  function keep(old: Element, fresh: Element, owner: unknown, changed: (was: PrrKeptField, field: PrrKeptField) => unknown) {
+    const by = (field: HTMLElement) => field.dataset.at;
+    const had = new Map<string | undefined, PrrKeptField>();
+    old.querySelectorAll<PrrKeptField>('input, textarea').forEach((field) => had.set(by(field), field));
+    fresh.querySelectorAll<PrrKeptField>('input, textarea').forEach((field) => {
+      const was = had.get(by(field));
+      field.prrOwner = owner;
+      field.prrBuilt = field.value;
+      if (!was || was.prrOwner !== owner) return;
+      if (changed(was, field)) was.value = field.value;
+      was.prrBuilt = field.prrBuilt;
+      was.readOnly = field.readOnly;
+      was.placeholder = field.placeholder;
+      // a text box moves whole: its Write and Preview tabs belong to the old field
+      const editor = was.closest('.prr-editor');
+      const label = field.getAttribute('aria-labelledby');
+      if (label) was.setAttribute('aria-labelledby', label);
+      const note = field.getAttribute('aria-describedby');
+      if (note) was.setAttribute('aria-describedby', note);
+      if (editor) field.closest('.prr-editor')!.replaceWith(editor);
+      else field.replaceWith(was);
+    });
+  }
+
+  UI.replyPanel = { draft, check, points, keep };
 })(self);
