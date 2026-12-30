@@ -78,8 +78,9 @@
         </dl>
         <form id="reviews-form">
           <label for="reviews-folder">Reviews folder</label>
+          <p id="reviews-about" class="opt-muted opt-small">Tell your coding agent to save its reviews here, so the extension can show them on the pull request. Each review uses <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/reviewer-contract.md" target="_blank" rel="noopener">this file format</a>.</p>
           <div class="opt-row">
-            <input type="text" id="reviews-folder" class="opt-input" aria-describedby="reviews-help" autocomplete="off" spellcheck="false">
+            <input type="text" id="reviews-folder" class="opt-input" aria-describedby="reviews-about reviews-help" autocomplete="off" spellcheck="false">
             <button type="submit" class="prrui-btn">Save</button>
             <button type="button" id="reviews-default" class="prrui-btn">Use default</button>
           </div>
