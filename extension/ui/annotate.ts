@@ -115,11 +115,12 @@ interface PrrUi { annotate: PrrAnnotate }
   function hideTip(now = true) {
     clearTimeout(showing);
     clearTimeout(hiding);
-    const away = () => { tip?.remove(); tip = null; };
+    const away = () => { tip?.remove(); tip = null; UI.kit.tipOut(); };
     if (now) away(); else hiding = window.setTimeout(away, 150);
   }
   function showTip(mark: HTMLElement, says: string, wait: number) {
     hideTip();
+    const at = UI.kit.tipIn(wait, mark) ? 0 : wait;
     showing = window.setTimeout(() => {
       if (!mark.isConnected) return;
       const { host } = UI.shadow('div', 'prr-ann-tip-host', el('div', { class: 'prr-ann-tip', 'aria-hidden': 'true' }, says));
@@ -132,7 +133,7 @@ interface PrrUi { annotate: PrrAnnotate }
       host.addEventListener('mouseleave', () => hideTip(false));
       document.body.append(host);
       tip = host;
-    }, wait);
+    }, at);
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
 

@@ -15,6 +15,9 @@ interface PrrKit {
   hushTip(anchor: HTMLElement, held?: () => boolean): void;
   tip(part: HTMLElement, name: string, below?: boolean): HTMLSpanElement;
   plural(n: number, one: string, many: string): string;
+  /** a pointer or focus reached a tooltip that would show after `wait` ms: true if it should show at once, as another just did */
+  tipIn(wait: number, on: Element): boolean;
+  tipOut(): void;
   from(url?: string | null, source?: string | null): HTMLElement | null;
   age(created?: string): string;
 }
@@ -142,6 +145,21 @@ interface PrrUi { kit: PrrKit }
     }));
   }
 
+  // Only the first tooltip waits: one reached while another is up, or just after it, shows at once
+  let tipShows = Infinity, tipGone = -Infinity, tipOn: Element | null = null;
+  function tipIn(wait: number, on: Element) {
+    // a tooltip whose control was redrawn away never says it left
+    const now = performance.now(), warm = (now >= tipShows && !!tipOn?.isConnected) || now - tipGone < 300;
+    tipOn = on;
+    tipShows = warm ? now : now + wait;
+    return warm;
+  }
+  function tipOut() {
+    const now = performance.now();
+    if (now >= tipShows) tipGone = now;
+    tipShows = Infinity;
+  }
+
   // An icon button with its name in the styled tooltip (.prr-tip), which is hushed while the menu it opens is up
   function tip(part: HTMLElement, name: string, below = false) {
     const box = el('span', { class: 'prr-tip-anchor' + (below ? ' prr-tip-below' : '') }, part, el('span', { class: 'prr-tip', 'aria-hidden': 'true' }, name));
@@ -168,5 +186,5 @@ interface PrrUi { kit: PrrKit }
     return unit ? new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' }).format(-Math.floor(seconds / unit[1]), unit[0]) : 'just now';
   }
 
-  UI.kit = { el, icon, button, off, once, announcer, id, plural, returnFocus, hushTip, tip, from, age };
+  UI.kit = { el, icon, button, off, once, announcer, id, plural, returnFocus, hushTip, tip, tipIn, tipOut, from, age };
 })(self);

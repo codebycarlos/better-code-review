@@ -89,6 +89,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     shown.pill.removeAttribute('aria-describedby');
     shown.box.remove();
     shown = null;
+    UI.kit.tipOut();
   }
   function showTip(event: Event) {
     const from = event.target instanceof Element ? event.target : null;
@@ -100,6 +101,7 @@ interface PrrUi { commentBlock: PrrCommentBlock }
     hideTip();
     const box = el('div', { class: 'prr-pill-tip', role: 'tooltip', id: id('prr-pill-tip') }, pill.getAttribute('data-prr-tip')!);
     box.popover = 'manual';
+    if (UI.kit.tipIn(100, box)) box.style.animation = 'none';
     document.body.append(box);
     box.showPopover();
     const at = pill.getBoundingClientRect();

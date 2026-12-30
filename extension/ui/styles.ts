@@ -189,6 +189,8 @@ ${MD}
 .prr-tip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: var(--base-size-4, 4px); }
 /* GitHub's own timing: a short wait, then a fade */
 .prr-tip-anchor:hover .prr-tip, .prr-tip-anchor:has(:focus-visible:not([data-prr-quiet])) .prr-tip { visibility: visible; animation: prr-tip-in .1s ease-in .1s both; }
+/* after the hover rule, which it has to beat */
+.prr-tip-anchor[data-prr-instant] .prr-tip { animation: none !important; }
 @keyframes prr-tip-in { from { opacity: 0; } }
 .prr-tip-anchor[data-prr-hushed] .prr-tip, .prr-tip-anchor:has(> [aria-expanded="true"]) .prr-tip { visibility: hidden; animation: none; }
 button[data-prr-quiet]:focus-visible { outline: none; }
@@ -482,16 +484,21 @@ a.prr-finish-review:hover { text-decoration: none; }
         tip.popover = 'manual';
         Object.assign(tip.style, { position: 'fixed', right: 'auto', bottom: 'auto', margin: '0', translate: 'none' });
         tip.showPopover();
-        const gone = () => { if (tip.matches(':popover-open')) tip.hidePopover(); };
+        const gone = () => { if (tip.matches(':popover-open')) { tip.hidePopover(); UI.kit.tipOut(); } };
         window.addEventListener('scroll', gone, { capture: true, once: true, passive: true });
       }
       place(anchor, tip);
+      const from = (event as MouseEvent).relatedTarget;
+      if (!(from instanceof Node && anchor.contains(from))) anchor.toggleAttribute('data-prr-instant', UI.kit.tipIn(100, anchor));
     }));
     ['pointerout', 'focusout'].forEach((type) => shadow.addEventListener(type, (event) => {
       const found = tipOf(event), to = (event as MouseEvent).relatedTarget;
       if (!found || (to instanceof Node && found.anchor.contains(to))) return;
       const { anchor, tip } = found;
-      if (!anchor.matches(type === 'focusout' ? ':hover' : ':focus-within') && tip.matches(':popover-open')) tip.hidePopover();
+      if (!anchor.matches(type === 'focusout' ? ':hover' : ':focus-within') && tip.matches(':popover-open')) {
+        tip.hidePopover();
+        UI.kit.tipOut();
+      }
     }));
   }
   UI.shadow = function (tag: string, className: string, ...children: (Node | string | null | false | undefined)[]) {
