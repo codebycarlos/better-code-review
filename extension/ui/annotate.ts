@@ -264,7 +264,7 @@ interface PrrUi { annotate: PrrAnnotate }
       // an editor already open is saved and stays up until the new one takes its place
       if (before && (await before.done(true, true)) === false) return;
       if (!body || turn !== turns) return;
-      const exists = replaces.length === 1 && replaces[0] === a;
+      let exists = replaces.length === 1 && replaces[0] === a;
       const heading = id('prr-ann'), help = id('prr-ann-help');
       const field = el('textarea', { rows: '3', 'aria-labelledby': heading, 'aria-describedby': help });
       field.value = a.says || replaces.map((r) => r.says).join('\n');
@@ -278,7 +278,7 @@ interface PrrUi { annotate: PrrAnnotate }
       let finished = false;
       const done = async (keepText: boolean, focus = false, deleting = false, stay = false) => {
         if (finished) return true;
-        finished = true;
+        finished = !stay;   // one that stays up still has to answer Cancel
         const says = field.value.trim();
         const drop = deleting || (keepText && !says && exists);
         if (drop || (keepText && says && !(exists && says === a.says))) {
@@ -288,6 +288,8 @@ interface PrrUi { annotate: PrrAnnotate }
           const ok = await save((list) => list.filter((x) => !replaces.some((r) => same(x, r))).concat(drop ? [] : [made]));
           if (!ok) { finished = false; current = a; return false; }
           said.say(drop ? 'Annotation deleted.' : 'Annotation saved.');
+          // one that stays up now stands for what it has just saved, or it would save it twice
+          if (stay) { a = made; replaces = drop ? [] : [made]; exists = !drop; if (open) open.about = made; }
         }
         if (stay) return true;
         shut();
