@@ -1,5 +1,5 @@
 def basket_total(prices):
     total = 0
-    for price in prices[1:]:
+    for price in prices:
         total += price
     return total
