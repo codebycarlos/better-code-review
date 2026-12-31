@@ -65,7 +65,7 @@ const WIDE = 880, BELOW = 28;
 const box = (width: number, more?: ShotOptions): ShotOptions => ({ from: 'section.file', crop: 12, width, ...more });
 const page = (width: number, tallest: number): ShotOptions => ({ from: '.gh-header-show', crop: 0, width, tallest, alone: true });
 const SCENES: Record<string, Scene> = {
-  hero: { height: 930, panels: [{ x: 72, y: 44, story: ['New features/Next and previous comment', 'NewPendingHero', { ...page(768, 904), alone: false }] }] },
+  hero: { height: 930, panels: [{ x: 72, y: 44, story: ['New features/Next and previous comment', 'NewPendingHero', { ...page(768, 904), alone: false, press: '.gh-thread .prr-agent-button' }] }] },
   reply: { panels: [{ x: 120, y: 28, story: ['5a/1 Comment blocks', 'OthersCommentWithAgent', box(640)] }] },
   track: { panels: [
     { x: 24, y: 28, story: ['5a/1 Comment blocks', 'SetStatusMenu', box(420)] },

@@ -13,8 +13,8 @@ const said: CommentOptions = { kind: 'waiting', aiReview: false, convention: nul
 const TO_ADDRESS: CommentOptions[] = [{ ...said, status: 'addressed' }, said, said].map((one) => ({ ...one, ownPullRequest: true }));
 // conversations you started, answered by the author
 const TO_LOOK = Array.from({ length: 2 }, (): CommentOptions[] => [{ kind: 'posted', aiReview: false, convention: null, when: 'yesterday' }, { ...said, body: 'Done in the last commit.' }]);
-const page = (comments: (CommentOptions | CommentOptions[])[], options: TopOptions = {}) => (args: unknown, { globals }: { globals: Record<string, string> }) =>
-  screen('comment-bar', filesChanged(filesLayout(globals), { files: FILES, ...options }, comments));
+const page = (comments: (CommentOptions | CommentOptions[])[], options: TopOptions = {}, gap?: number) => (args: unknown, { globals }: { globals: Record<string, string> }) =>
+  screen('comment-bar', filesChanged(filesLayout(globals), { files: FILES, ...options }, comments, gap));
 // two presses of Next: the second one
 const moved = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   for (let i = 0; i < 2; i++) ((await seen(canvasElement, '.prr-track-arrows .prr-tip-anchor:last-child button')) as HTMLElement).click();
@@ -40,7 +40,8 @@ export const NewPendingDark = { render: page(PENDING), globals: { files: 'new', 
 export const NewPendingNarrow = { render: page(PENDING), globals: { files: 'new', ...narrow } };
 // the README's first picture: a mistake in your own comment, marked, with what to change being typed
 const WRONG = { status: 'improve', ai: { improve: true }, body: '`find` returns nothing when the item has left the cart, so the total comes out as zero.', request: '- "the total comes out as zero": Wrong, it throws. The next line reads price from undefined.' } as const;
-export const NewPendingHero = { render: page([WRONG, { status: 'ready' }, {}]), play: press('mark[data-prr-ann]'), ...react };
+const ASKED: CommentOptions = { kind: 'waiting', aiReview: false, convention: null, agent: 'Claude', author: 'alex', when: '2 hours ago', body: 'Should an empty cart total zero, or is that an error?' };
+export const NewPendingHero = { render: page([WRONG, [ASKED], { status: 'ready' }], {}, 3), ...react };
 // the README's picture: an agent review's comment, edited in place
 const edited = () => self.PRRUI.resultBox.box({ title: 'Edited', tone: 'done', undo: true }, { undo: () => {} });
 export const NewPendingAi = { render: page([{ under: edited }, { status: 'ready' }, { status: 'improve' }]), ...react };
