@@ -72,15 +72,17 @@ const line = (layout: Layout, n: number) => {
 };
 const lines = (layout: Layout, from: number, count: number) => Array.from({ length: count }, (_, i) => line(layout, from + i));
 
-// One file of the diff, with a comment after every few lines. comments: the options page.js's comment() takes, or a list of them for a conversation.
+// One file of the diff, with a comment after every few lines, or after the line numbers given. comments: the options page.js's comment() takes, or a list of them for a conversation.
 type Placed = CommentOptions | CommentOptions[];
-function diff(layout: Layout, path: string, comments: Placed[], gap = 20) {
+function diff(layout: Layout, path: string, comments: Placed[], gap: number | number[] = 20) {
+  const after = Array.isArray(gap) ? gap : comments.map((_, i) => 6 + i * gap);
+  const tail = Array.isArray(gap) ? 20 : gap;
   const one = (options: CommentOptions) => comment({ ...options, react: layout === 'new' });
   // the classic page puts every comment in a thread's card
   const placed = (options: Placed) => (Array.isArray(options) ? thread(options.map(one)) : layout === 'new' ? one(options) : thread([one(options)]));
-  const rows = [...lines(layout, 1, 6)];
+  const rows = [...lines(layout, 1, after[0] ?? 6)];
   comments.forEach((options, i) => rows.push(
-    el('tr', {}, el('td', { colspan: '2' }, placed(options))), ...lines(layout, 7 + i * gap, gap)));
+    el('tr', {}, el('td', { colspan: '2' }, placed(options))), ...lines(layout, after[i]! + 1, (after[i + 1] ?? after[i]! + tail) - after[i]!)));
   const table = el('table', { class: 'diff-table' }, el('tbody', {}, ...rows));
   if (layout === 'classic') return el('div', { class: 'file', 'data-tagsearch-path': path }, el('div', { class: 'file-header' }, path), table);
   return el('div', { id: 'diff-' + 'a'.repeat(64), role: 'region', class: 'gh-diff' },
@@ -100,7 +102,7 @@ export function github(layout: Layout, options: TopOptions, ...body: Node[]) {
   return node;
 }
 
-export function filesChanged(layout: Layout, options: TopOptions, comments: Placed[], gap?: number) {
+export function filesChanged(layout: Layout, options: TopOptions, comments: Placed[], gap?: number | number[]) {
   const holder = document.createElement('div');
   holder.innerHTML = bar(layout);
   const list = el('div', { class: 'gh-files', 'data-testid': 'progressive-diffs-list' }, diff(layout, 'src/cart/total.ts', comments, gap));

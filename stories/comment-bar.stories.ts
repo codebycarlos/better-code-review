@@ -13,7 +13,7 @@ const said: CommentOptions = { kind: 'waiting', aiReview: false, convention: nul
 const TO_ADDRESS: CommentOptions[] = [{ ...said, status: 'addressed' }, said, said].map((one) => ({ ...one, ownPullRequest: true }));
 // conversations you started, answered by the author
 const TO_LOOK = Array.from({ length: 2 }, (): CommentOptions[] => [{ kind: 'posted', aiReview: false, convention: null, when: 'yesterday' }, { ...said, body: 'Done in the last commit.' }]);
-const page = (comments: (CommentOptions | CommentOptions[])[], options: TopOptions = {}, gap?: number) => (args: unknown, { globals }: { globals: Record<string, string> }) =>
+const page = (comments: (CommentOptions | CommentOptions[])[], options: TopOptions = {}, gap?: number | number[]) => (args: unknown, { globals }: { globals: Record<string, string> }) =>
   screen('comment-bar', filesChanged(filesLayout(globals), { files: FILES, ...options }, comments, gap));
 // two presses of Next: the second one
 const moved = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -41,7 +41,7 @@ export const NewPendingNarrow = { render: page(PENDING), globals: { files: 'new'
 // the README's first picture: a mistake in your own comment, marked, with what to change being typed
 const WRONG = { status: 'improve', ai: { improve: true }, body: '`find` returns nothing when the item has left the cart, so the total comes out as zero.', request: '- "the total comes out as zero": Wrong, it throws. The next line reads price from undefined.' } as const;
 const ASKED: CommentOptions = { kind: 'waiting', aiReview: false, convention: null, agent: 'Claude', author: 'alex', when: '2 hours ago', body: 'Should an empty cart total zero, or is that an error?' };
-export const NewPendingHero = { render: page([[ASKED], WRONG, { status: 'ready' }], {}, 3), ...react };
+export const NewPendingHero = { render: page([[ASKED], WRONG, { status: 'ready' }], {}, [4, 6]), ...react };
 // the README's picture: an agent review's comment, edited in place
 const edited = () => self.PRRUI.resultBox.box({ title: 'Edited', tone: 'done', undo: true }, { undo: () => {} });
 export const NewPendingAi = { render: page([{ under: edited }, { status: 'ready' }, { status: 'improve' }]), ...react };
