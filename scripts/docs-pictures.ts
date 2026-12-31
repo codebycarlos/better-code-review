@@ -22,7 +22,7 @@ const STEADY = ['--disable-gpu', '--disable-partial-raster', '--disable-skia-run
 
 // from and to: the elements the picture starts and ends at. crop: only as wide as `from`, with this much room around it.
 // tallest: where a long story stops. press: a button to press first. whole: the whole page in its frame.
-interface ShotOptions { from?: string; to?: string; crop?: number; tallest?: number; press?: string; hover?: string; height?: number; width?: number; whole?: boolean; alone?: boolean; above?: number }
+interface ShotOptions { from?: string; to?: string; crop?: number; tallest?: number; press?: string | string[]; hover?: string; height?: number; width?: number; whole?: boolean; alone?: boolean; above?: number }
 type Story = [title: string, story: string, opts?: ShotOptions];
 const card: ShotOptions = { from: 'section.file' };
 // no helper and no agent: what the extension shows on its own
@@ -65,7 +65,7 @@ const WIDE = 880, BELOW = 28;
 const box = (width: number, more?: ShotOptions): ShotOptions => ({ from: 'section.file', crop: 12, width, ...more });
 const page = (width: number, tallest: number): ShotOptions => ({ from: '.gh-header-show', crop: 0, width, tallest, alone: true });
 const SCENES: Record<string, Scene> = {
-  hero: { height: 930, panels: [{ x: 72, y: 44, story: ['New features/Next and previous comment', 'NewPendingHero', { ...page(768, 904), alone: false, press: '.gh-thread .prr-agent-button' }] }] },
+  hero: { height: 1130, panels: [{ x: 72, y: 44, story: ['New features/Next and previous comment', 'NewPendingHero', { ...page(768, 1104), alone: false, press: ['mark[data-prr-ann]', '.gh-thread .prr-agent-button'] }] }] },
   reply: { panels: [{ x: 120, y: 28, story: ['5a/1 Comment blocks', 'OthersCommentWithAgent', box(640)] }] },
   track: { panels: [
     { x: 24, y: 28, story: ['5a/1 Comment blocks', 'SetStatusMenu', box(420)] },
@@ -163,7 +163,7 @@ async function shoot(browser: Browser, theme: Theme, [title, story, opts = {}]: 
     await page.goto(SITE + 'iframe.html?viewMode=story&new=1&globals=files:new;theme:' + theme + '&id=' + entry.id + (opts.alone ? '&alone=1' : ''));
     await page.waitForFunction(() => ['completed', 'finished'].includes((window as Window & { __STORYBOOK_PREVIEW__?: { currentRender?: { phase: string } } }).__STORYBOOK_PREVIEW__?.currentRender?.phase!));
     await settled(page);
-    if (opts.press) await page.locator(opts.press).click();
+    for (const one of [opts.press || []].flat()) await page.locator(one).click();
     if (opts.hover) await page.locator(opts.hover).hover({ timeout: 5000 });
     // room above a section the story scrolled to, so its heading is not against the edge
     if (opts.above) await page.evaluate((by: number) => document.querySelector('iframe')!.contentWindow!.scrollBy(0, -by), opts.above);
