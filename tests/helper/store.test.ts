@@ -24,6 +24,20 @@ test('the newest write wins', () => {
   expect(() => push({ ...pr, caller: 'nobody', entries: {} })).toThrow(HostError);
 });
 
+test('a pull too big for one reply comes in parts', () => {
+  const entries: Record<string, object> = {};
+  for (let i = 0; i < 30; i++) entries['n' + i] = { fields: { request: { v: 'x'.repeat(60000), at: '2026-01-01T00:00:00Z' } } };
+  shared.OPS['sync.push']!({ ...pr, entries });
+  let reply: any = shared.OPS['sync.pull']!(pr);
+  const seen = Object.keys(reply.entries);
+  expect(reply.more).toBe(true);
+  while (reply.more) {
+    reply = shared.OPS['sync.pull']!({ ...pr, from: reply.next });
+    seen.push(...Object.keys(reply.entries));
+  }
+  expect(seen).toEqual(Object.keys(entries));
+});
+
 test('one bad field keeps the whole push out', () => {
   const push = shared.OPS['sync.push']!;
   const at = '2026-01-01T00:00:00Z';

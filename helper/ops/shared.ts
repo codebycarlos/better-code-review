@@ -100,22 +100,20 @@ function push(msg: Msg): Record<string, unknown> {
   return {};
 }
 
-/** {entries: {node_id: {updated_at, fields: {name: {v, at, by}}}}, more} for one pull request. */
+/** {entries: {node_id: {updated_at, fields: {name: {v, at, by}}}}, more, next} for one pull request. `from` is the `next` of the reply before. */
 function pull(msg: Msg): Record<string, unknown> {
-  const entries = read(where(msg));
+  const entries = Object.entries(read(where(msg)));
   const out: Record<string, unknown> = Object.create(null);
-  let used = 0, more = false;
-  for (const [node, entry] of Object.entries(entries)) {
+  let used = 0, next = Number.isInteger(msg.from) && (msg.from as number) > 0 ? (msg.from as number) : 0;
+  for (; next < entries.length; next++) {
+    const [node, entry] = entries[next]!;
     const one = { updated_at: Object.values(entry).map((f) => f.at).sort().at(-1), fields: entry };
     const size = Buffer.byteLength(JSON.stringify(one));
-    if (used + size > REPLY_MAX) {
-      more = true;
-      continue;
-    }
+    if (used && used + size > REPLY_MAX) break;
     used += size;
     out[node] = one;
   }
-  return { entries: out, more };
+  return next < entries.length ? { entries: out, more: true, next } : { entries: out, more: false };
 }
 
 const CALLERS = { 'sync.push': ['github', 'extension'], 'sync.pull': ['github', 'extension'] };

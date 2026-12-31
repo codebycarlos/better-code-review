@@ -170,7 +170,7 @@ Sent with `chrome.runtime.sendNativeMessage` as `{"v": 4, "op": "...", "caller":
 | `reply_facts` | `owner`, `repo`, `pr`, `comment_ids` (10 at most) | `head`, `viewer`, `repo`, `pr`, `facts` by comment id: the commits since the comment, which change its line or file, and the code near it, or `missing` with the reason |
 | `since_check` | `owner`, `repo`, `pr`, `comment_ids` | `head`, `review` (`sha`, `submitted_at`, or `null`), `force_pushed`, `new_commits`, `comments` by id: `history_changed`, `made_at`, `newer_commits` and `newer_reply`, or `missing`. The worker adds `since_command` (the connected agent can review from a commit). `comment_ids` may be empty |
 | `sync.push` | `owner`, `repo`, `pr`, `entries` by comment node id: `{updated_at, fields}`, where `fields` holds `status` or `seen_id` as `{v, at}` | Writes your changes to the shared copy the agent reads. The newest `at` wins for each field |
-| `sync.pull` | `owner`, `repo`, `pr` | `entries` in the same shape, each field with `by` (`you` or `agent`), and `more` when not all of them fitted |
+| `sync.pull` | `owner`, `repo`, `pr`, and `from` for a later part | `entries` in the same shape, each field with `by` (`you` or `agent`). When not all of them fitted, `more` is true and `next` is the `from` to send for the rest |
 
 ### Conversations
 

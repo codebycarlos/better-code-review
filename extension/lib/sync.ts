@@ -3,7 +3,7 @@
 // are never written over: that field waits for the next run.
 interface PrrSyncField { v: string | null; at?: string; by?: string }
 type PrrSyncEntries = Record<string, { updated_at?: string; fields: Record<string, PrrSyncField> }>;
-type PrrSyncSend = (op: 'sync.push' | 'sync.pull', fields: Record<string, unknown>) => Promise<{ ok: boolean; entries?: PrrSyncEntries }>;
+type PrrSyncSend = (op: 'sync.push' | 'sync.pull', fields: Record<string, unknown>) => Promise<{ ok: boolean; entries?: PrrSyncEntries; next?: number }>;
 declare var PRR_SYNC: {
   // `agent` names the fields an agent changed in this run, as "<node id> <field>"
   run(where: PrrWhere, send: PrrSyncSend, takes?: (name: string) => Promise<boolean>): Promise<{ changed: boolean; agent: string[] }>;
@@ -65,12 +65,18 @@ declare var PRR_SYNC: {
     for (const [node, entry] of Object.entries(entries)) {   // the helper has these now
       for (const [name, field] of Object.entries(entry.fields)) (base[node] = base[node] || {})[name] = field.v;
     }
-    const pulled = await send('sync.pull', ids);
-    if (!pulled.ok) return { changed: false, agent: [] };
+    // a long pull request comes in parts, each naming where the next one starts
+    const theirEntries: PrrSyncEntries = {};
+    for (let from: number | undefined = 0; from !== undefined;) {
+      const pulled: Awaited<ReturnType<PrrSyncSend>> = await send('sync.pull', from ? Object.assign({ from }, ids) : ids);
+      if (!pulled.ok) return { changed: false, agent: [] };
+      Object.assign(theirEntries, pulled.entries);
+      from = pulled.next;
+    }
 
     let changed = false;
     const agent: string[] = [];
-    for (const [node, entry] of Object.entries(pulled.entries || {})) {
+    for (const [node, entry] of Object.entries(theirEntries)) {
       const current = await local(where);
       for (const name of NAMES) {
         const theirs = entry.fields[name];
