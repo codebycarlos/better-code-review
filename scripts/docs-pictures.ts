@@ -66,6 +66,7 @@ const box = (width: number, more?: ShotOptions): ShotOptions => ({ from: 'sectio
 const page = (width: number, tallest: number): ShotOptions => ({ from: '.gh-header-show', crop: 0, width, tallest, alone: true });
 const SCENES: Record<string, Scene> = {
   hero: { height: 930, panels: [{ x: 72, y: 44, story: ['New features/Next and previous comment', 'NewPendingHero', { ...page(768, 904), alone: false }] }] },
+  reply: { panels: [{ x: 120, y: 28, story: ['5a/1 Comment blocks', 'OthersCommentWithAgent', box(640)] }] },
   track: { panels: [
     { x: 24, y: 28, story: ['5a/1 Comment blocks', 'SetStatusMenu', box(420)] },
     { x: 464, y: 110, story: ['5a/5 Submit review', 'NotAllReady', { from: '.gh-box', crop: 6, width: 420 }] }] },

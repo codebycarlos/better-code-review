@@ -26,6 +26,15 @@
 </picture>
 </p>
 
+## Deal with a comment someone left you
+
+Press the agent button on it. Your agent can explain it, [address it](docs/guides/replying.md#address-the-comments-first), [check whether later commits dealt with it](docs/guides/coming-back.md#check-if-a-comment-was-addressed) or [draft the reply](docs/guides/replying.md#draft-a-reply) for you to edit. With no agent connected, each choice copies a prompt instead.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/reply-dark.png">
+  <img src="docs/images/readme/reply-light.png" width="880" alt="Another reviewer's comment with the agent menu open: Explain, Address, Check changes and Draft reply.">
+</picture>
+
 ## Install
 
 1. Install Better Code Review from the [Chrome Web Store][store].

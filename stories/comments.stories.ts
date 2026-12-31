@@ -56,6 +56,7 @@ const narrow = { globals: { viewport: { value: 'narrow' } } };
 export const OthersComment = { render: theirs({}) };
 export const OthersCommentWithReply = { render: theirs({ reply: true }) };
 export const OthersCommentWithReplyAndResolve = { render: theirs({ reply: true, resolve: true }) };
+export const OthersCommentWithAgent = { render: theirs({ reply: true, resolve: true, agent: 'Claude' }), play: press(COPY) };
 export const OthersCommentResolved = { render: theirs({ kind: 'quiet', reply: true, resolve: true }) };
 export const OthersCommentNarrow = { ...narrow, render: theirs({ reply: true, resolve: true }) };
 export const OthersCommentDark = { globals: { theme: 'dark' }, render: theirs({ reply: true, resolve: true }) };
