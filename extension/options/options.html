@@ -66,7 +66,7 @@
         </div>
         <div id="panel-helper" class="opt-panel">
       <p id="helper-status" class="opt-muted" role="status" aria-live="polite" tabindex="-1" hidden></p>
-          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds Open in editor, a count of comments left to address, submitted conversations and every file in the progress bar. It is also how you connect an agent adapter. <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
+          <p id="helper-about" class="opt-muted opt-small">Optional. The extension works without it. This small program adds Open in editor, a count of comments left to address, submitted conversations and every file in the progress bar. It is also how you connect an agent adapter. <a href="../pages/getting-started.html#install-the-helper" target="_blank" rel="noopener">How to install it</a></p>
           <button type="button" id="helper-allow" class="prrui-btn" hidden>Allow the helper</button>
           <ul id="helper-checks" class="opt-checklist" aria-label="Helper status" hidden></ul>
       <div id="helper-help" class="opt-help" hidden></div>
@@ -78,7 +78,7 @@
         </dl>
         <form id="reviews-form" class="opt-reviews">
           <label for="reviews-folder">Reviews folder</label>
-          <p id="reviews-about" class="opt-muted opt-small">Tell your coding agent to save its reviews here, so the extension can show them on the pull request. Each review uses <a href="https://github.com/codebycarlos/better-code-review/blob/main/docs/reviewer-contract.md" target="_blank" rel="noopener">this file format</a>.</p>
+          <p id="reviews-about" class="opt-muted opt-small">Tell your coding agent to save its reviews here, so the extension can show them on the pull request. Each review uses <a href="../pages/file-format.html" target="_blank" rel="noopener">this file format</a>.</p>
           <input type="text" id="reviews-folder" class="opt-input" aria-describedby="reviews-about reviews-help" autocomplete="off" spellcheck="false">
           <p id="reviews-help" class="opt-muted opt-small">A full path, or one starting with ~/. Changing it moves nothing.</p>
           <div class="opt-row opt-actions">
@@ -114,7 +114,7 @@
             </div>
             <div id="ai-claude" class="opt-field">
               <p>Press <b>Connect</b>. The helper runs Claude Code on this computer.</p>
-              <p class="opt-muted opt-small">You need the <a href="#h-helper">helper</a> installed, with <code>gh</code> and Claude Code signed in. <a href="https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude" target="_blank" rel="noopener">More about it</a></p>
+              <p class="opt-muted opt-small">You need the <a href="#h-helper">helper</a> installed, with <code>gh</code> and Claude Code signed in. <a href="../pages/adapter-claude.html" target="_blank" rel="noopener">More about it</a></p>
             </div>
             <div id="ai-other" class="opt-field" hidden>
               <div id="ai-prompt-row" class="opt-row opt-prompt-row">
@@ -122,7 +122,7 @@
               </div>
               <label class="opt-label" for="ai-name">Adapter name</label>
               <input id="ai-name" class="opt-input" type="text" spellcheck="false" autocomplete="off" aria-describedby="ai-status">
-              <p class="opt-muted opt-small">This is the name of your adapter’s folder. <a href="https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters" target="_blank" rel="noopener">About adapters</a></p>
+              <p class="opt-muted opt-small">This is the name of your adapter’s folder. <a href="../pages/adapters.html" target="_blank" rel="noopener">About adapters</a></p>
             </div>
             <div class="opt-actions">
               <button type="button" id="ai-change" class="prrui-btn" hidden>Change</button>

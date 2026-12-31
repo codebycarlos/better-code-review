@@ -48,6 +48,9 @@
   "background": {
     "service_worker": "sw.js"
   },
+  "web_accessible_resources": [
+    { "resources": ["pages/getting-started.html"], "matches": ["https://github.com/*"] }
+  ],
   "content_scripts": [
     {
       "matches": [

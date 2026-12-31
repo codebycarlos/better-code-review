@@ -13,7 +13,7 @@ interface PrrUi { errors: PrrErrors }
   const UI = (self.PRRUI = self.PRRUI || {});
   if (UI.errors) return;
   const UNKNOWN = 'Could not do that. Reload the page and try again.';
-  const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md';
+  const GUIDE = 'pages/getting-started.html';
   const RELOADED = 'Reload this page to finish the update.';
   const NOT_ON = 'Better Code Review is not turned on yet. Open the side panel to turn it on.';
   const OTHER_COPY = 'The helper is set up for a different copy of this extension. Preferences, under Helper, has the steps.';
@@ -72,7 +72,7 @@ interface PrrUi { errors: PrrErrors }
     }
     if (!/setup guide/i.test(text)) return;
     const at = root.matches('p') ? root : root.querySelector('p');
-    if (at) at.append(' ', UI.kit.el('a', { href: GUIDE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the setup guide'));
+    if (at) at.append(' ', UI.kit.el('a', { href: chrome.runtime.getURL(GUIDE), target: '_blank', rel: 'noopener noreferrer' }, 'Open the setup guide'));
   }
 
   UI.errors = { words, inPreferences, section, link };

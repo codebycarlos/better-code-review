@@ -20,7 +20,7 @@ interface OptLine { cmd?: string; link?: string; href?: string; text?: string }
   const PROMPT_LIST = self.PRR_PROMPT_LIST;
   const el = PRR.el;
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
-  const TROUBLE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/troubleshooting.md';
+  const TROUBLE = '../pages/troubleshooting.html';
   const SWITCHES: OptFeature[] = ['hide_copilot'];
   const REPO = 'https://github.com/codebycarlos/better-code-review';
   const WINDOWS = 'The helper doesn\u2019t work on Windows. Everything else does.';

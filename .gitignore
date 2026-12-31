@@ -8,3 +8,6 @@ extension/**/*.js
 tests/browser/*.js
 store/dist/
 /release/
+# written from the Markdown by scripts/make-pages.py
+extension/pages/*.html
+extension/pages/images/

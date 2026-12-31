@@ -23,7 +23,7 @@ interface PanelReply { v?: number; ok?: boolean; tools?: { gh?: boolean }; signe
     node.textContent = text;
     return node;
   };
-  const GUIDE = 'https://github.com/codebycarlos/better-code-review/blob/main/docs/guides/getting-started.md';
+  const GUIDE = '../pages/getting-started.html';
   const link = (text: string, href: string) => Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener' });
   function say(...parts: (Node | string)[]) {
     $('helper').replaceChildren(...parts);

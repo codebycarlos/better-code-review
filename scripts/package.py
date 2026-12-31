@@ -24,6 +24,7 @@ def files():
 
 def build(out, keep_key=False):
     subprocess.run(["node", str(EXT.parent / "scripts" / "build.mjs")], check=True)
+    subprocess.run([sys.executable, str(EXT.parent / "scripts" / "make-pages.py")], check=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zipped:
         for name in files():
             if name == "manifest.json" and not keep_key:

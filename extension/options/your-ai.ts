@@ -13,7 +13,7 @@ declare var PRR_AI_STATE: string | undefined;
   });
   const NAMES: Record<string, string> = { claude: 'Claude Code' };
   const shownName = (id: string) => NAMES[id] || id;
-  const PROVIDERS = 'https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters';
+  const PAGES = '../pages/';
 
   function words(ai: YourAi) {
     if (ai.state === 'ready') return ai.problem || '';
@@ -44,7 +44,7 @@ declare var PRR_AI_STATE: string | undefined;
   function status(ai: YourAi) {
     note(words(ai), ai.state !== 'ready' && ai.state !== 'none');
     if (ai.state !== 'missing') return;
-    const link = Object.assign(document.createElement('a'), { textContent: 'Set-up guide', href: PROVIDERS + (NAMES[ai.id] ? '/' + ai.id : ''), target: '_blank', rel: 'noopener' });
+    const link = Object.assign(document.createElement('a'), { textContent: 'Set-up guide', href: PAGES + (NAMES[ai.id] ? 'adapter-' + ai.id : 'adapters') + '.html', target: '_blank', rel: 'noopener' });
     $('ai-status').append(' ', link);
   }
 

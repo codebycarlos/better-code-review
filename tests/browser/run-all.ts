@@ -111,6 +111,7 @@ function main(argv: string[]) {
   process.on('exit', () => unlock(file));
   const built = spawnSync(process.execPath, [path.join(PLUGIN, 'scripts', 'build.mjs')], { stdio: 'inherit' });
   if (built.status !== 0) return 1;
+  if (spawnSync('python3', [path.join(PLUGIN, 'scripts', 'make-pages.py')], { stdio: 'inherit' }).status !== 0) return 1;
   ['SIGINT', 'SIGTERM'].forEach((signal) => process.on(signal, () => process.exit(130)));
   const scratch = tmp.mk('prr-run-');
   const env = { ...process.env, PRR_RUNNER: '1', TMPDIR: scratch, PR_REVIEW_NO_CLIPBOARD: '1',
