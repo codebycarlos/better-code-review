@@ -301,7 +301,8 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
         run: () => { under.replaceChildren(shadowed('tour-block', UI.resultBox.box({ tone: 'info', title: AGENT + ' check', verdict: '1 of 3 looks addressed.' }, {}))); } }
     ] });
     view = strip(scene, true, states, 0, none, {}, [shadowed('tour-bulk', el('div', { class: 'tour-head' }, menu.root, el('strong', {}, 'All comments')), menu.failed), under]);
-    scene.point(() => (finished || running ? null : agentRow('marked')));
+    // the comments have sparkle buttons of their own, so look for the bulk one inside its menu
+    scene.point(() => (finished || running ? null : shown('.prr-agent-run[data-item="marked"]') ?? menu.root.querySelector<HTMLElement>('.prr-agent-button')));
   }
 
   function submit(scene: PrrTourScene) {
@@ -360,7 +361,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
       draw: bulk
     },
     {
-      title: 'Find your next review', body: 'The side panel keeps your unfinished reviews and the ones waiting for you.',
+      title: 'Find your next review', body: 'The side panel keeps your unfinished reviews and the ones waiting for you. It is not part of GitHub: open it with the Better Code Review icon in Chrome\u2019s toolbar (under the puzzle piece until you pin it), or press Alt+Shift+R.',
       turn: 'Open any **pull request** in the list.', done: 'That\u2019s the tour. Go and review something.', uses: ['reviews.mount', 'inbox.mount'],
       draw: (s) => { lists(s, UNFINISHED, [[row(42, TITLE, 'sam-k'), ...OTHERS], CONFLICT, []]); }
     }
