@@ -1,7 +1,8 @@
 // The one agent button and its popover: a row per action, which runs it with the connected agent, and beside each a button
 // that copies its prompt. With no agent the button is a copy icon and a row copies. A dialog, not a menu: each row has two buttons.
 // Arrow keys, Home, End and Escape work, and Tab goes from an action to its copy button.
-// build({ agent, rows, bulk?, start?, badge?, setup?, failed? }); agent is the adapter's name, '' when none is connected.
+// build({ agent, rows, bulk?, start?, badge?, setup?, failed?, off? }); agent is the adapter's name, '' when none is connected.
+// off says why there is nothing to do: the button is disabled and its tooltip says so.
 type PrrCopyKind = 'address' | 'general' | 'draft-reply' | 'explain' | 'check' | 'reword' | 'mine' | 'mine-words' | 'bulk-marked' | 'bulk-check';
 interface PrrCopyOn { copy(kind: PrrCopyKind): unknown; failed?: (() => void) | null }
 interface PrrAgentRow {
@@ -10,7 +11,7 @@ interface PrrAgentRow {
   run?: (() => void) | null;
   copy(): unknown;
 }
-interface PrrAgentData { agent: string; rows: PrrAgentRow[]; bulk?: boolean; start?: boolean; badge?: number; setup?: (() => void) | null; failed?: (() => void) | null }
+interface PrrAgentData { agent: string; rows: PrrAgentRow[]; bulk?: boolean; start?: boolean; badge?: number; setup?: (() => void) | null; failed?: (() => void) | null; off?: string | null }
 interface PrrAgentMenu {
   name: string; root: HTMLSpanElement; button: HTMLButtonElement; failed: HTMLDivElement; list: HTMLDivElement;
   open(at?: number): void; close(returnFocus?: boolean): void;
@@ -24,13 +25,13 @@ interface PrrUi { agentMenu: { build(data: PrrAgentData): PrrAgentMenu } }
   const { el, icon, id, announcer } = UI.kit;
 
   function build(data: PrrAgentData): PrrAgentMenu {
-    const { agent, bulk } = data;
+    const { agent, bulk, off } = data;
     const name = agent ? agent + ' actions' : 'Copy prompt';
     const listId = id('prr-agent');
     const said = announcer();
     const failed = el('div', {});
     const button = UI.kit.button(null, { 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': listId,
-      'aria-label': name + (data.badge ? ', ' + data.badge + ' failed' : '') }, 'icon');
+      'aria-label': name + (data.badge ? ', ' + data.badge + ' failed' : '') + (off ? '. ' + off : ''), 'aria-disabled': off ? 'true' : null }, 'icon');
     button.classList.add('prr-agent-button');
     const face = (done?: boolean) => {
       button.toggleAttribute('data-done', !!done);
@@ -39,7 +40,7 @@ interface PrrUi { agentMenu: { build(data: PrrAgentData): PrrAgentMenu } }
     };
     face();
     const list = el('div', { class: 'prr-menu prr-agent' + (agent ? '' : ' prr-agent-none'), id: listId, role: 'dialog', tabindex: '-1', 'aria-label': name, popover: 'auto' });
-    button.popoverTargetElement = list;
+    if (!off) button.popoverTargetElement = list;
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function copy(row: PrrAgentRow) {
@@ -83,7 +84,7 @@ interface PrrUi { agentMenu: { build(data: PrrAgentData): PrrAgentMenu } }
       list.append(el('p', { class: 'prr-agent-setup' }, link));
     }
 
-    const tipped = UI.kit.tip(button, name, true);
+    const tipped = UI.kit.tip(button, off || name, true);
     // below on Files changed and for the bulk button, above elsewhere, as GitHub's reaction button has it
     if (!bulk) tipped.classList.toggle('prr-tip-above', !/\/pull\/\d+\/(files|changes)/.test(location.pathname));
     const wrap = el('span', { class: 'prr-anchor prr-agent-anchor' }, tipped, list, said.node);
@@ -127,9 +128,9 @@ interface PrrUi { agentMenu: { build(data: PrrAgentData): PrrAgentMenu } }
       const to = event.relatedTarget as Node | null;
       if (to && !list.contains(to) && to !== button) close(false);
     });
-    button.addEventListener('click', (event) => { event.preventDefault(); if (isOpen()) close(true); else open(event.detail ? -1 : 0); });
+    button.addEventListener('click', (event) => { event.preventDefault(); if (off) return; if (isOpen()) close(true); else open(event.detail ? -1 : 0); });
     button.addEventListener('keydown', (event) => {
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      if (off || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
       event.preventDefault();
       open(event.key === 'ArrowUp' ? -2 : 0);
     });

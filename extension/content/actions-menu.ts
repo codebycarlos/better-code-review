@@ -498,10 +498,11 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     // GitHub's own count, which holds without the helper; never on the Overview layout
     const unsent = ctx.onConversation && PRR.seen && !(A.layout && A.layout.kind() === 'preview') ? PRR.seen.pending() : 0;
     const colleague = !!data.viewer && data.viewer !== data.author && data.state === 'open';
-    // nothing of yours to work on or to check: no button
     const { rows, ids } = agentRows(ctx, data, agent);
-    const any = pendingRows(data).length || rows.some((r) => !r.disabled);
-    const want = JSON.stringify([ctx.onFiles, agent, any, rows.map((r) => [r.count, r.sub, !!r.run, r.disabled]), ids, failures, review.running, data.state, !!data.loading, !!(data.partial || data.unread), colleague, unsent]);
+    // a row with a reason is only busy, so the menu still opens
+    const idle = !pendingRows(data).length && rows.every((r) => r.disabled && !r.why);
+    const off = !idle ? null : data.loading ? 'Loading comments\u2026' : 'Nothing marked for action or posted to check';
+    const want = JSON.stringify([ctx.onFiles, agent, off, rows.map((r) => [r.count, r.sub, !!r.run, r.disabled]), ids, failures, review.running, data.state, !!data.loading, !!(data.partial || data.unread), colleague, unsent]);
     // Overview's bar: GitHub fills it after ours are there, and ours stay before its Submit review
     const astray = !!bar && !!slot.before && (!!slot.lead || !!H.overviewBar(slot.parent as Element)) && bar.host.nextSibling !== slot.before;
     if (bar && bar.host.isConnected && bar.host.parentNode === slot.parent && !astray && (signature === want || (menuOpen() && !(bar.early && !data.loading)))) return;
@@ -510,9 +511,9 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     // the focus goes back to the same button of the new bar
     const held = bar && bar.root.activeElement;
     if (bar) bar.host.remove();
-    const copy = any ? UI.agentMenu.build({ agent, rows, bulk: true, failed: () => say('danger', UI.notice.WORDS.copy),
-      setup: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' }) }) : null;
-    if (copy && failures) {
+    const copy = UI.agentMenu.build({ agent, rows, bulk: true, off, failed: () => say('danger', UI.notice.WORDS.copy),
+      setup: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' }) });
+    if (failures) {
       copy.button.querySelector('.prr-icon:last-child')?.before(el('span', { class: 'prr-bulk-failed' }, failures + ' failed'));
       copy.button.setAttribute('aria-label', (agent || 'Agent') + ' actions, ' + failures + ' failed');
     }
@@ -523,21 +524,20 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
         title: 'Submit your review to post your ' + words + '.' }, 'Finish your review', el('span', { class: 'prr-count' }, String(unsent)));
     }
     signature = want;
-    copyButton = copy && copy.button;
-    if (!copy && !finish) { bar = null; return; }
+    copyButton = copy.button;
     // a menu that was open while the data changed is drawn again once it shuts
-    copy?.list.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed') setTimeout(() => PRR.block.redrawBar()); });
-    const drawn = UI.shadow('div', 'prr-page-actions', copy && copy.root, copy && copy.failed, finish);
-    bar = { early: !!data.loading, host: drawn.host, root: drawn.root, parts: copy ? [copy.root] : [], extra: finish, copy: copy && copy.root };
+    copy.list.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed') setTimeout(() => PRR.block.redrawBar()); });
+    const drawn = UI.shadow('div', 'prr-page-actions', copy.root, copy.failed, finish);
+    bar = { early: !!data.loading, host: drawn.host, root: drawn.root, parts: [copy.root], extra: finish, copy: copy.root };
     slot.parent.insertBefore(bar.host, slot.before);
-    matchGithub(slot, [copy && copy.root, finish].filter(Boolean) as HTMLElement[], bar.host);
+    matchGithub(slot, [copy.root, finish].filter(Boolean) as HTMLElement[], bar.host);
     fit(ctx);
     if (held) {
       const same = Array.from(drawn.root.querySelectorAll<HTMLElement>('button, a')).find((node) => node.className === held.className && node.textContent === held.textContent && node.getAttribute('aria-label') === held.getAttribute('aria-label') && node.getClientRects().length);
       const to = same || copyButton;
       if (to) (to as HTMLElement).focus({ preventScroll: true });
     }
-    if (wasOpen && copy) copy.button.click();
+    if (wasOpen) copy.button.click();
   }
 
   // our buttons take the size of the GitHub button they stand beside, and never touch it
