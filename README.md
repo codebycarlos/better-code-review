@@ -26,15 +26,6 @@
 </picture>
 </p>
 
-## Deal with a comment someone left you
-
-Press the agent button on it. Your agent can explain it, [address it](docs/guides/replying.md#address-the-comments-first), [check whether later commits dealt with it](docs/guides/coming-back.md#check-if-a-comment-was-addressed) or [draft the reply](docs/guides/replying.md#draft-a-reply) for you to edit. With no agent connected, each choice copies a prompt instead.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/reply-dark.png">
-  <img src="docs/images/readme/reply-light.png" width="880" alt="Another reviewer's comment with the agent menu open: Explain, Address, Check changes and Draft reply.">
-</picture>
-
 ## Install
 
 1. Install Better Code Review from the [Chrome Web Store][store].
@@ -98,6 +89,17 @@ You can also [change every prompt](docs/guides/settings.md#prompts). GitHub's Co
 
 The helper is a small, optional program that runs on your computer (macOS or Linux). The agent features use your own agent account.
 
+### Someone left you a comment
+
+Press the agent button on it. Your agent can explain it, [address it](docs/guides/replying.md#address-the-comments-first), [check whether later commits dealt with it](docs/guides/coming-back.md#check-if-a-comment-was-addressed) or [draft the reply](docs/guides/replying.md#draft-a-reply) for you to edit. With no agent connected, each choice copies a prompt instead.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/reply-dark.png">
+  <img src="docs/images/readme/reply-light.png" width="880" alt="Another reviewer's comment with the agent menu open: Explain, Address, Check changes and Draft reply.">
+</picture>
+
+### What each part adds
+
 | | Extension | + Helper | + Your agent adapter |
 |---|:---:|:---:|:---:|
 | Statuses, annotations, changes since your review | ✓ | ✓ | ✓ |
@@ -133,7 +135,7 @@ The [feature matrix](docs/feature-matrix.md) has every feature. The ones below n
 
 ### You're chasing whether each comment was dealt with
 
-Press the agent button on a comment, then [Check changes](docs/guides/coming-back.md#check-if-a-comment-was-addressed) to see whether new commits addressed it. You can also have your agent [address it](docs/guides/replying.md#address-the-comments-first) or [draft a reply](docs/guides/replying.md#draft-a-reply).
+Press the agent button on a comment, then [Check changes](docs/guides/coming-back.md#check-if-a-comment-was-addressed) to see whether new commits addressed it.
 
 <p align="center">
 <picture>
