@@ -261,7 +261,7 @@ interface Prr {
       rows.forEach((r) => {
         if (r.pending) { kinds.set(r.node_id, r.mine ? 'pending' : 'quiet'); return; }
         const at = posted.indexOf(r);
-        const waits = !r.mine && !BOTS.test(r.author) && data.state === 'open' && !r.resolved;
+        const waits = !r.mine && !BOTS.test(r.author) && !r.resolved;
         if (!thread) kinds.set(r.node_id, r.mine ? 'posted' : waits && at > lastMine ? 'waiting' : 'quiet');
         else if (at !== posted.length - 1) kinds.set(r.node_id, 'earlier');
         else kinds.set(r.node_id, r.mine ? 'posted' : waits ? 'waiting' : 'quiet');
@@ -337,7 +337,7 @@ interface Prr {
     const people = new Set(data.comments.filter((r) => !r.pending && !BOTS.test(r.author)).map((r) => r.thread));     // not only a status bot's report
     return data.comments.filter((r) => {
       if (!r.thread) return kinds.get(r.node_id) === 'waiting';
-      if (r.pending || taken.has(r.thread) || data.state !== 'open' || !people.has(r.thread) || self.PRR_TRACKING.stateOf(data, r).done
+      if (r.pending || taken.has(r.thread) || !people.has(r.thread) || self.PRR_TRACKING.stateOf(data, r).done
         || self.PRR_TRACKING.isNote(data as PrrTrackingData, self.PRR_TRACKING.threadOf(data.comments, r) as PrrTrackingRow[])) return false;
       taken.add(r.thread);
       return true;

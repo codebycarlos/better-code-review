@@ -136,7 +136,7 @@ interface PrrReplyHeld {
   const lastPosted = (row: PrrReplyRow) => data()!.comments.filter((r) => r.thread === row!.thread && !r.pending).pop() || row;
   // Addressed ones too: the mark is private, so the reviewer still waits for an answer.
   // A comment with no line has no thread to reply in.
-  const waiting = () => (isOpen() ? PRR.block.waiting(data()!).filter((r) => r.thread) : []);
+  const waiting = () => (helper() ? PRR.block.waiting(data()!).filter((r) => r.thread) : []);
   // Where a draft can go: the last comment of each unresolved thread that holds someone else's, on a closed pull request,
   // after a bot and after your own reply too
   function draftable(): PrrReplyRow[] {
@@ -147,7 +147,7 @@ interface PrrReplyHeld {
   }
   // the comment that opened each unresolved thread, when it is yours
   function submitted(): PrrReplyRow[] {
-    if (!isOpen()) return [];
+    if (!helper()) return [];
     const first = new Map<string, PrrReplyRow>();
     data()!.comments.forEach((r) => { if (r.thread && !first.has(r.thread)) first.set(r.thread, r); });
     return Array.from(first.values()).filter((r) => r.mine && !r.pending && !r.resolved);
@@ -356,7 +356,7 @@ interface PrrReplyHeld {
   // every posted comment, anyone's, resolved ones too: Resolved does not show that the point was met
   const posted = () => {
     const first = new Map<string, PrrReplyRow>();
-    if (isOpen()) data()!.comments.forEach((r) => { if (r.thread && !first.has(r.thread)) first.set(r.thread, r); });
+    if (helper()) data()!.comments.forEach((r) => { if (r.thread && !first.has(r.thread)) first.set(r.thread, r); });
     return Array.from(first.values()).filter((r) => !r.pending);
   };
   // and every point of a bot's summary

@@ -390,7 +390,6 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
   // Draft, Ready, Addressed and Resolved are left out.
   function planned(data: PrrPageData) {
     const out: { row: PrrPageRow; action: PrrAction }[] = needsWorkRows(data).map((row) => ({ row, action: 'reword' }));
-    if (data.state !== 'open') return out;
     const theirs = self.PRR_TRACKING.isOwn(data) ? PRR.block.toAddress(data)
       : PRR.block.waiting(data).filter((r) => !self.PRR_TRACKING.stateOf(data as PrrTrackingData, r as PrrTrackingRow).done);
     const answerable = new Set(PRR.block.toDraft(data).map((r) => r.node_id));
