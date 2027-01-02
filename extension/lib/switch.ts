@@ -2,6 +2,7 @@
 // The service worker, the content scripts (at document_start, so the flag is usually read before they draw) and the extension's own pages load this file.
 interface PrrConsent { version: number; at: string }
 interface PrrSwitch {
+  log(event: string, detail?: unknown): void;
   value: boolean | null;
   agreed(): Promise<boolean>;
   agree(): Promise<void>;
@@ -41,6 +42,22 @@ declare var PRR_SWITCH: PrrSwitch;
   S.onGone = (fn: () => void) => { leaving.push(fn); };
   // for a call this copy can no longer make: whoever waits for it stops there, with nothing to catch
   S.never = <T>() => new Promise<T>(() => {});
+  // One line per thing done, in the console and in the helper's extension.log. Names, ids and outcomes only: never comment text.
+  S.log = (event: string, detail?: unknown) => {
+    const line = (event + (detail === undefined ? '' : ' ' + JSON.stringify(detail))).slice(0, 600);
+    console.info('[bcr]', line);
+    if (!root.document || S.gone()) return;
+    try { void Promise.resolve(chrome.runtime.sendMessage({ v: (root as any).PRR_CONTRACT?.version, type: 'log', line })).catch(() => {}); } catch (e) { /* the console has it */ }
+  };
+  if (root.document) {
+    const ours = (text: unknown) => String(text || '').includes('-extension://');
+    (root as any).addEventListener?.('error', (e: ErrorEvent) => { if (ours(e.filename)) S.log('error', { message: e.message, at: e.filename.split('/').pop() + ':' + e.lineno }); });
+    (root as any).addEventListener?.('unhandledrejection', (e: PromiseRejectionEvent) => { if (ours(e.reason?.stack)) S.log('unhandled', { message: String(e.reason?.message || e.reason) }); });
+    (root.document as Document).addEventListener?.('click', (e: Event) => {
+      const hit = e.composedPath().find((n) => n instanceof Element && (n.hasAttribute('data-act') || n.hasAttribute('data-item'))) as Element | undefined;
+      if (hit) S.log('click', { on: hit.getAttribute('data-item') || hit.getAttribute('data-act'), off: hit.getAttribute('aria-disabled') === 'true' || undefined });
+    }, true);
+  }
   S.send = async (message: object) => {
     if (S.gone()) return S.never();
     try { return await chrome.runtime.sendMessage(message); } catch (e) { if (S.gone()) return S.never(); throw e; }

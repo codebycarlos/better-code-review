@@ -24,6 +24,7 @@ interface Prr { agent?: any }
   const send = async (type: string, fields: object): Promise<any> => {
     try { return (await (self as any).PRR_SWITCH.send(Object.assign({ v: PRR.contract.version, type: 'ai.' + type }, fields))) || { ok: false }; } catch (e) { return { ok: false }; }
   };
+  const log = (event: string, detail?: object) => (self as any).PRR_SWITCH.log?.(event, detail);
   const data = () => PRR.block.state().data;
   const rowOf = (node: string) => (data() ? data().comments.find((r: any) => r.node_id === node) : null);
   const savedOf = (node: string) => (data() && data().data[node]) || {};
@@ -155,19 +156,22 @@ interface Prr { agent?: any }
 
   async function start(kind: string, nodes: string[]) {
     const mine = nodes.filter((node) => !busy(node) && !(PRR.reply && PRR.reply.busy(node)));
-    if (!mine.length) return;
+    if (!mine.length) { log(kind + ' skipped, already running', { nodes }); return; }
+    log(kind + ' starting', { nodes: mine });
     const boxed = new Map(mine.map((node) => [node, { kind, running: true, started: Date.now() }]));
     boxed.forEach((box, node) => boxes.set(node, box));
     redraw();
     const live = () => mine.filter((node) => boxes.get(node) === boxed.get(node));
     const fail = (list: string[], error: string) => list.forEach((node) => put(node, failure(kind, error)));
     const made = await prompts(kind, mine);
+    log(kind + ' prompts', { live: live().length, count: made.list?.length, problem: made.problem });
     if (!live().length) return;
     if (made.problem) return fail(live(), made.problem);
     const list = made.list.filter((one: any) => live().includes(one.key));
     if (!list.length) return fail(live(), 'No comment could be read.');
     const save_ = kind === 'check' ? undefined : place({ items: made.items });
     const sent = await send(JOBS[kind]!, { input: { pr: prInput(made.head), comments: list }, save: save_ });
+    log(kind + ' job sent', { ok: sent.ok, job: sent.job, why: sent.ok ? undefined : words(sent) });
     if (!sent.ok) return fail(live(), words(sent));
     // Stop was pressed on some while the job was being started: nothing is saved for those
     list.forEach((one: any) => { if (!live().includes(one.key)) send('cancel', { job: sent.job, key: one.key }); });
@@ -195,6 +199,7 @@ interface Prr { agent?: any }
   }
 
   function finish(kind: string, node: string, result: any, box: any, head: string) {
+    log(kind + ' finished', { node, ok: result.ok, state: result.state, why: result.ok ? undefined : words(result) });
     delete savedOf(node).job;
     save(node, { job: null });
     const fail = (error: string) => put(node, failure(kind, error));
@@ -476,6 +481,7 @@ interface Prr { agent?: any }
     if (!at && saved.explain) at = explained(saved.explain);
     if (!at && points.has(node) && saved.ai) at = checked(saved.ai);
     if (!at) return null;
+    if (at.running && !at.shown) { at.shown = true; log(at.kind + ' running box built', { node }); }
     const row = rowOf(node) || points.get(node);
     const loc = row && row.path ? row.path.split('/').pop() + (row.line ? ':' + row.line : '') : '';
     if (at.running) {

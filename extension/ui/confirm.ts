@@ -14,6 +14,7 @@ interface PrrConfirmOptions {
   warning?: unknown;              // why it cannot go ahead yet, drawn above the lines
   steps?: { title: string; items: string[] } | null;     // a numbered list under the lines, in a wider dialog
   footnote?: unknown;
+  link?: { href: string; text: string } | null;   // a page with more detail, under the lines, in a new tab
   wide?: boolean;
   plain?: boolean;                // the confirm button is not green
   confirmLabel?: unknown;
@@ -27,7 +28,7 @@ interface PrrConfirmOptions {
   check?: (() => unknown) | null;
   mark?: string | null;
 }
-interface PrrConfirmReady { title: string; lines: string[]; warning: string; steps: { title: string; items: string[] } | null; footnote: string; wide: boolean; confirmLabel: string; cancelLabel: string; danger: boolean; plain: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
+interface PrrConfirmReady { title: string; lines: string[]; warning: string; steps: { title: string; items: string[] } | null; footnote: string; link: { href: string; text: string } | null; wide: boolean; confirmLabel: string; cancelLabel: string; danger: boolean; plain: boolean; run: (() => unknown) | null; runningLabel: string; content: Node | null }
 interface PrrConfirm {
   ask(given: PrrConfirmOptions): Promise<boolean>;
   say(message: string, tone?: 'success' | 'error', again?: () => void): boolean;
@@ -59,6 +60,7 @@ interface PrrUi { confirm: PrrConfirm }
     '.warning{display:flex;gap:var(--base-size-8, 8px);margin:0;padding:var(--base-size-12, 12px);border:1px solid var(--borderColor-attention-muted,var(--c-warn-border));border-radius:var(--borderRadius-medium, 6px);background:var(--bgColor-attention-muted,var(--c-warn-bg))}.warning svg{flex:none;margin-top:3px;fill:var(--fgColor-attention,var(--c-warn))}',
     '.note{margin:0;padding:0 var(--base-size-16, 16px) var(--base-size-16, 16px);overflow-wrap:anywhere}.note:empty{display:none}.note[data-tone="error"]{color:var(--fgColor-danger,var(--c-danger))}',
     'svg{fill:currentColor}',
+    '.body a{color:var(--fgColor-accent,var(--c-focus))}.body a:focus-visible{outline:2px solid var(--focus-outlineColor,var(--c-focus));outline-offset:2px}',
     '.body ul.prr-commits{list-style:none;margin:0;padding:0}.prr-commit{display:flex;align-items:flex-start;gap:var(--base-size-12, 12px);padding:var(--base-size-8, 8px);margin-bottom:var(--base-size-8, 8px);border:1px solid var(--borderColor-default,var(--c-border));border-radius:var(--borderRadius-medium, 6px)}',
     '.prr-commit-text{flex:1;min-width:0;overflow-wrap:anywhere}.prr-commit a{color:var(--fgColor-default,var(--c-fg));text-decoration:none}.prr-commit-title{display:block;font-weight:600}.prr-commit-hash code{font-size:12px;color:var(--fgColor-accent,var(--c-focus))}.body p.prr-commit-description{color:var(--fgColor-muted,var(--c-muted))}',
     '.prr-commit-open{display:inline-flex;flex:none;align-items:center;gap:var(--base-size-4, 4px);padding:2px var(--base-size-8, 8px);border:1px solid var(--borderColor-default,var(--c-border));border-radius:var(--borderRadius-medium, 6px);font-size:12px}',
@@ -122,6 +124,14 @@ interface PrrUi { confirm: PrrConfirm }
       list.append(...options.steps.items.map((item) => node('li', '', item)));
       steps.append(node('h3', '', options.steps.title), list);
       lines.push(steps);
+    }
+    if (options.link) {
+      const more = node('p'), anchor = node('a', '', options.link.text);
+      anchor.href = options.link.href;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener';
+      more.append(anchor);
+      lines.push(more);
     }
     if (options.footnote) lines.push(node('p', 'footnote', options.footnote));
     const described = lines.map((made, at) => { made.id = BODY_ID + '-' + at; body.appendChild(made); return made.id; });
@@ -191,6 +201,7 @@ interface PrrUi { confirm: PrrConfirm }
       warning: given.warning ? String(given.warning) : '',
       steps: given.steps ?? null,
       footnote: given.footnote ? String(given.footnote) : '',
+      link: given.link ?? null,
       wide: given.wide === true || !!given.steps,
       confirmLabel: String(given.confirmLabel ?? 'Run agent review'),
       cancelLabel: String(given.cancelLabel ?? 'Cancel'),

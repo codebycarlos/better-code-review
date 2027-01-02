@@ -314,6 +314,42 @@ async function openPreferences(section: unknown) {
   await chrome.windows.update(open.windowId, { focused: true });
 }
 
+// The log lines of this worker and its tabs, handed to the helper a batch at a time.
+const logLines: string[] = [];
+let logWriting = false;
+function writeLines() {
+  if (logWriting || !logLines.length) return;
+  logWriting = true;
+  setTimeout(async () => {
+    // without a helper, or with an older one, the console is the only log
+    await callHost('log', { lines: logLines.splice(0, 100) });
+    logWriting = false;
+    writeLines();
+  }, 300);
+}
+function keepLine(line: string) {
+  logLines.push(new Date().toISOString() + ' ' + line.replace(/\s+/g, ' ').slice(0, 600));
+  if (logLines.length > 500) logLines.shift();
+  writeLines();
+}
+
+// what a message asked and how it went, never what it carried
+function logged(msg: any, caller: string, sendResponse: (reply?: unknown) => void) {
+  const name = [msg.type, msg.op].filter(Boolean).join(' '), started = Date.now();
+  // asked several times a minute: only their failures are worth a line
+  const quiet = msg.type === 'ai.job' || msg.type === C.message.AI_RUNNING;
+  return (reply?: any) => {
+    const failed = !reply || reply.ok === false;
+    if (!quiet || failed) {
+      const why = failed ? 'failed ' + String(reply?.state || reply?.error?.code || '') + ' ' + String(reply?.detail || reply?.message || reply?.error?.message || '').slice(0, 200) : 'ok';
+      const line = name + ' from ' + caller + ': ' + why + ' ' + (Date.now() - started) + 'ms';
+      console.info('[bcr]', line);
+      keepLine(line);
+    }
+    sendResponse(reply);
+  };
+}
+
 // Answers one message. True when the reply comes later.
 function answer(msg: any, caller: string, sendResponse: (reply?: unknown) => void, sender: chrome.runtime.MessageSender) {
   // the connected agent (lib/provider.js), which checks the sender itself
@@ -360,11 +396,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Only our own pages and content scripts.
   if (sender.id !== chrome.runtime.id || !msg || msg.v !== C.version) return false;
   const caller = callerOf(sender);
-  if (caller === 'extension') return answer(msg, caller, sendResponse, sender);
+  if (msg.type === 'log') { keepLine(caller + ' ' + String(msg.line)); sendResponse({ v: C.version, ok: true }); return false; }
+  const respond = logged(msg, caller, sendResponse);
+  if (caller === 'extension') return answer(msg, caller, respond, sender);
   // A GitHub tab is answered only once the person has agreed: the content scripts ask nothing before that, and this holds if one does.
   SWITCH.read().then((on) => {
-    if (on) { answer(msg, caller, sendResponse, sender); }
-    else sendResponse(bad('not-allowed', NOT_ON));
+    if (on) { answer(msg, caller, respond, sender); }
+    else respond(bad('not-allowed', NOT_ON));
   });
   return true;
 });

@@ -30,6 +30,7 @@ Only if you add the helper or an agent:
 | Logs of Claude Code runs | `~/.local/share/better-code-review/claude/` | Until you delete them |
 | Agent reviews | `~/.local/share/better-code-review/reviews/`, or the reviews folder you set | Until you delete them |
 | The [helper's log](helper.md#the-log): requests, errors and your adapter's error messages. The helper does not add comment text, prompts, code or tokens | `~/.local/state/ai-pr-review/helper.log` | Starts again at 1 MB, keeping one older file |
+| The [extension's log](helper.md#the-log): what you clicked in the extension, what it then did, and errors. The extension does not add comment text, prompts, code or tokens | `~/.local/state/ai-pr-review/extension.log` | Starts again at 1 MB, keeping one older file |
 
 ## What goes to GitHub
 

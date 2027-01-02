@@ -92,6 +92,20 @@ export function writeLog(text: string): void {
   } catch { /* nowhere to say so */ }
 }
 
+/** The extension's own log, as it hands it over. One older file is kept. */
+export const extensionLogFile = (): string => path.join(stateFolder(), 'extension.log');
+export function writeExtensionLog(lines: string[]): void {
+  try {
+    const file = extensionLogFile();
+    mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    try {
+      if (lstatSync(file).size > LOG_MAX) renameSync(file, file + '.1');
+    } catch { /* no log yet */ }
+    appendFileSync(file, lines.map((line) => line.replace(/\s+/g, ' ').slice(0, 700)).join('\n') + '\n', { mode: 0o600 });
+    chmodSync(file, 0o600);
+  } catch { /* nowhere to say so */ }
+}
+
 function readHead(file: string, most: number): Buffer {
   const fd = openSync(file, 'r');
   try {

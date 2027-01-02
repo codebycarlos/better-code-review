@@ -3,8 +3,9 @@
 //     open_logs                       opened: true or false, and path
 //     set_reviews_folder {folder}     folder null is the default. saved: true with reviews_folder, or false with message
 //     delete_data                     deleted: true or false, and message
+//     log {lines}                     written: true. The extension's own log, extension.log
 import { spawnSync } from 'node:child_process';
-import { readdirSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import manifest from '../../extension/manifest.json' with { type: 'json' };
 import * as reviews from '../adapters/claude/reviews.ts';
@@ -31,7 +32,9 @@ function openLogs(msg: Msg): Record<string, unknown> {
   store.writeLog('log opened');
   const [name, ...args] = process.platform === 'darwin' ? ['open', '-t'] : ['xdg-open'];
   const program = pull.which(name!, `${pull.searchPath()}${path.delimiter}/usr/bin`);
-  const opened = Boolean(program) && spawnSync(program!, [...args, file], { stdio: 'ignore', timeout: 10_000 }).status === 0;
+  const show = (path: string) => Boolean(program) && spawnSync(program!, [...args, path], { stdio: 'ignore', timeout: 10_000 }).status === 0;
+  const opened = show(file);
+  if (existsSync(store.extensionLogFile())) show(store.extensionLogFile());
   return { opened, path: file };
 }
 
@@ -84,4 +87,10 @@ function deleteData(msg: Msg): Record<string, unknown> {
   return { deleted: true, message: custom ? `Deleted. Your reviews folder, ${folder}, was left alone.` : 'Deleted.' };
 }
 
-export const OPS: Ops = { open_logs: openLogs, set_reviews_folder: setReviewsFolder, delete_data: deleteData };
+function log(msg: any): Record<string, unknown> {
+  fromExtension(msg, 'log');
+  if (Array.isArray(msg.lines)) store.writeExtensionLog(msg.lines.slice(0, 100).map(String));
+  return {};
+}
+
+export const OPS: Ops = { log, open_logs: openLogs, set_reviews_folder: setReviewsFolder, delete_data: deleteData };

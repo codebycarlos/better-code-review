@@ -59,7 +59,7 @@ declare var PRR_AI_STATE: string | undefined;
   function form(on: boolean) {
     $('ai-row').hidden = on;
     if (!on) {
-      $('ai-who').textContent = connection!.name + ' ' + connection!.version;
+      $('ai-who').textContent = connection!.id === 'claude' ? connection!.name : connection!.name + ' (adapter version ' + connection!.version + ')';
     }
     $('ai-change').hidden = on;
     $('ai-pick').hidden = !on;
@@ -101,13 +101,9 @@ declare var PRR_AI_STATE: string | undefined;
     tell(ai);
   }
 
-  const SHARED = ['When you press an agent button, the program you choose gets what that button needs. This can include the pull request’s address and commit; comments, replies and usernames; the lines of code they are on; and your annotations and prompts.',
-    'An agent review starts your agent with your own settings, and those decide what it can read. The Claude Code adapter gives it your review request and the pull request’s address. For the other buttons, it sends the comments and your prompt, and Claude reads what else it needs, as your settings allow.',
-    'Address changes code in your copy of the repository, then commits and pushes it. As soon as the agent answers, Edit saves the new text to your pending comment on GitHub, and Draft reply saves a pending reply there.',
-    'The program may send all this to an AI company, whose terms then apply.',
-    'Agent features use your own AI account and may cost extra.',
-    'If you set up the helper, opening a pull request fetches its comments with your gh sign-in.',
-    'Other people wrote some of this text. Check that you are allowed to share it. You can disconnect at any time.'];
+  const SHARED = ['You may be charged extra: agent features use your own AI account.',
+    'Your comments, code and prompts may be sent to an AI company.',
+    'Address commits and pushes. Edit and Draft reply save to GitHub as pending.'];
   // read before the click: reading storage during it could lose the click Chrome needs
   let agreed = false;
   self.PRR_SWITCH.aiAgreed().then((said: boolean) => { agreed = said; });
@@ -133,7 +129,7 @@ declare var PRR_AI_STATE: string | undefined;
       if (agreed) granted = await request();
       else {
         let asked: Promise<boolean> | null = null;
-        const yes = await self.PRRUI.confirm.ask({ title: 'Connect your agent adapter?', lines: SHARED, confirmLabel: 'Agree and connect', opener: $('ai-connect'),
+        const yes = await self.PRRUI.confirm.ask({ title: 'Connect your agent adapter?', lines: SHARED, link: { href: PAGES + 'how-it-works.html', text: 'How it works' }, confirmLabel: 'Agree and connect', opener: $('ai-connect'),
           run: () => { asked = request(); return Promise.all([asked, self.PRR_SWITCH.agreeAi()]); } });
         if (!yes) return;
         agreed = true;

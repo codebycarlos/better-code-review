@@ -83,6 +83,7 @@ function record(msg: unknown, started: number, outcome: string): void {
   const given: any = isObject(msg) ? msg : {};
   const name = String(given.op ?? given.job ?? '');
   if (name === 'delete_data') return;      // it removes the log
+  if (name === 'log' && outcome === 'ok') return;
   const about = given.input?.pr;
   const pr = String(given.owner ? `${given.owner}/${given.repo}#${given.pr}` : about?.url ?? about ?? '');
   store.writeLog(`${manifest.version} ${NAMED.test(name) ? name : '-'} ${PR_NAMED.test(pr) ? pr : '-'} ${Date.now() - started}ms ${outcome}`);
