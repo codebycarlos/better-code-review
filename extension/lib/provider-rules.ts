@@ -19,7 +19,7 @@ declare var PRR_RULES: {
   const size = (text: string) => Array.from(text).length;
 
   const kindOf = (schema: PrrSchemaNode) => (Array.isArray(schema.type) ? schema.type[0] : schema.type);
-  const nullable = (schema: PrrSchemaNode) => (Array.isArray(schema.type) && schema.type.includes('null')) || !!(schema.enum && schema.enum.includes(null));
+  const nullable = (schema: PrrSchemaNode) => schema.type === 'null' || (Array.isArray(schema.type) && schema.type.includes('null')) || !!(schema.enum && schema.enum.includes(null));
 
   // Whether a value has no mistake against a schema. Unknown fields are ignored.
   function fits(given: PrrSchemaNode, value: any): boolean {

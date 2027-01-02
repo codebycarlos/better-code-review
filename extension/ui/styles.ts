@@ -345,6 +345,7 @@ a.prr-finish-review:hover { text-decoration: none; }
 :host(.prr-block:not(.prr-thread):not([data-prr-points])) { margin: var(--base-size-8, 8px) 0 0; gap: 0; }
 :host(.prr-block:not(.prr-thread):not([data-prr-points])) > .prr-convention, :host(.prr-block:not(.prr-thread):not([data-prr-points])) .prr-result-box { margin-bottom: var(--base-size-8, 8px); }
 :host(.prr-block:not(.prr-thread):not([data-prr-points])) > div:not(.prr-convention, .prr-footer, .prr-ann, .prr-pops) { padding: var(--base-size-8, 8px) var(--base-size-16, 16px); border-top: 1px solid var(--borderColor-default, #d1d9e0); }
+:host(.prr-block:not(.prr-thread):not([data-prr-points])) > .prr-result-box.prr-result-bad { border-top-color: var(--borderColor-danger-muted, #ff818266); }
 :host(.prr-block:not(.prr-thread)) > .prr-footer { padding: var(--base-size-12, 12px) var(--base-size-16, 16px); border-top: 1px solid var(--borderColor-default, #d1d9e0); background: var(--bgColor-muted, #f6f8fa); }
 :host(.prr-block) .prr-note { padding: 0; border: 0; border-radius: 0; background: none; }
 /* the one row of a thread's buttons: in GitHub's Resolve conversation row, or a row that looks like it */

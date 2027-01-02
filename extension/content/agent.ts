@@ -199,7 +199,8 @@ interface Prr { agent?: any }
   }
 
   function finish(kind: string, node: string, result: any, box: any, head: string) {
-    log(kind + ' finished', { node, ok: result.ok, state: result.state, why: result.ok ? undefined : words(result) });
+    log(kind + ' finished', { node, ok: result.ok, state: result.state, why: result.ok ? undefined : words(result),
+      errors: result.output?.results?.map((r: any) => r.error).filter(Boolean) });
     delete savedOf(node).job;
     save(node, { job: null });
     const fail = (error: string) => put(node, failure(kind, error));

@@ -57,3 +57,13 @@ test('a mistake in a place keeps the finding, the same way in the helper and the
   }
   expect(rules.output('reviews', { reviews: [{ ...good, pr: null }] }, { pr: { url: good.pr } })).toEqual({ reviews: [], unread: [] });
 });
+
+test('a comment answer with "error": null is read', async () => {
+  for (const file of ['provider-schema', 'provider-rules']) await import(`../../extension/lib/${file}.ts`);
+  for (const job of ['explain', 'reply', 'improve', 'check']) {
+    const given = { key: 'a', text: 'hi', error: null, ...(job === 'check' ? { answer: 'addressed' } : {}) };
+    const out = (globalThis as any).PRR_RULES.output(job, { results: [given] }, { comments: [{ key: 'a' }] });
+    const { error, ...kept } = given;
+    expect(out.results).toEqual([kept]);
+  }
+});
