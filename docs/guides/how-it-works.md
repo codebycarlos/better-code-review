@@ -20,7 +20,7 @@
 <img src="../images/art-agent.svg" alt="" width="120" height="120">
 <h2>Your agent</h2>
 <p>Reviews, explains and drafts for you</p>
-<p><span class="tag"><em>Optional, needs the helper and an adapter</em></span></p>
+<p><span class="tag"><em>Optional, with an adapter</em></span></p>
 </td>
 </tr>
 </table>
@@ -34,30 +34,30 @@ First [add the helper](#add-the-helper), then [connect your agent](#connect-your
 <h3>Pick what you want</h3>
 <p>Open the sparkle menu under a comment.</p>
 <picture>
-<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/edit-menu-narrow-dark.png">
-<source media="(max-width: 600px)" srcset="../images/edit-menu-narrow-light.png">
-<source media="(prefers-color-scheme: dark)" srcset="../images/edit-menu-dark.png">
-<img src="../images/edit-menu-light.png" alt="The agent menu open under your pending comment, with Edit" width="640">
+<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/agent-menu-narrow-dark.png">
+<source media="(max-width: 600px)" srcset="../images/agent-menu-narrow-light.png">
+<source media="(prefers-color-scheme: dark)" srcset="../images/agent-menu-dark.png">
+<img src="../images/agent-menu-light.png" alt="The agent menu open under a colleague’s comment: Explain, Address, Check changes and Draft reply" width="640">
 </picture>
 </li>
 <li>
 <h3>Your agent gets to work</h3>
 <p>The comment shows what your agent is doing.</p>
 <picture>
-<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/editing-narrow-dark.png">
-<source media="(max-width: 600px)" srcset="../images/editing-narrow-light.png">
-<source media="(prefers-color-scheme: dark)" srcset="../images/editing-dark.png">
-<img src="../images/editing-light.png" alt="A pending comment with a line under it: Your agent is editing this, with a Stop button" width="640">
+<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/drafting-narrow-dark.png">
+<source media="(max-width: 600px)" srcset="../images/drafting-narrow-light.png">
+<source media="(prefers-color-scheme: dark)" srcset="../images/drafting-dark.png">
+<img src="../images/drafting-light.png" alt="A comment with a line under it: Your agent is drafting a reply, with a Stop button" width="640">
 </picture>
 </li>
 <li>
 <h3>You decide what happens next</h3>
 <p>Edited comments and drafted replies stay pending until you submit. Explain and Check changes give an answer only you see. Address is different: by default it commits and pushes.</p>
 <picture>
-<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/improve-narrow-dark.png">
-<source media="(max-width: 600px)" srcset="../images/improve-narrow-light.png">
-<source media="(prefers-color-scheme: dark)" srcset="../images/improve-dark.png">
-<img src="../images/improve-light.png" alt="A pending comment your agent has edited, marked Edited, with an Undo button" width="640">
+<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/drafted-reply-narrow-dark.png">
+<source media="(max-width: 600px)" srcset="../images/drafted-reply-narrow-light.png">
+<source media="(prefers-color-scheme: dark)" srcset="../images/drafted-reply-dark.png">
+<img src="../images/drafted-reply-light.png" alt="The drafted reply under the comment, marked Pending" width="640">
 </picture>
 </li>
 </ol>

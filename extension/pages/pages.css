@@ -32,8 +32,7 @@ li + li { margin-top: 4px; }
 @media (min-width: 701px) { .parts td + td::before { content: "+" / ""; position: absolute; top: 36px; left: -20px; color: var(--prr-fg-muted); font-size: 36px; } }
 .tag { display: inline-block; padding: 2px 12px; border: 1px solid var(--prr-border); border-radius: 99px; font-size: 13px; font-weight: 600; }
 .tag em { font-style: normal; }
-.tag.on { border-color: transparent; background: var(--prr-success-solid); color: var(--prr-on-solid); }
-.page-how-it-works .tag.on { background: #1a7f37; }
+.tag.on { border-color: transparent; background: #1a7f37; color: var(--prr-on-solid); }
 .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .steps > li { position: relative; margin: 0 0 var(--base-size-32, 32px); padding-left: 48px; counter-increment: step; }
 .steps > li::before { content: counter(step); position: absolute; top: 0; left: 0; width: 32px; height: 32px; border-radius: 50%; background: #0969da; color: #fff; font-weight: 600; line-height: 32px; text-align: center; }

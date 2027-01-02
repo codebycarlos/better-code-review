@@ -1,5 +1,5 @@
 import '../extension/ui/result-box.js';
-import { screen, comment, file, el, press, top, seen } from './page.ts';
+import { screen, comment, file, thread, el, press, top, seen } from './page.ts';
 
 import { live, one, facts, finished, drawn, click, until, saidYes, HEAD } from './live.ts';
 import type { Answer } from './page.ts';
@@ -15,8 +15,6 @@ const COMMIT = { hash: 'a'.repeat(40), title: 'Guard the empty cart', descriptio
 
 export const Editing = { render: running('Claude is editing this', 'Edit') };
 export const Explaining = { render: running('Claude is explaining this', 'Explain') };
-export const ExplainingNeutral = { render: running('Your agent is explaining this', 'Explain') };
-export const EditingNeutral = { render: running('Your agent is editing this', 'Edit') };
 export const Addressing = { render: running('Claude is addressing this', 'Address') };
 export const BulkRunning = { render: running('Claude is addressing this', 'Address', true) };
 export const Edited = { render: state({ title: 'Edited', tone: 'done', undo: true }, '`find` can return nothing when the item has left the cart. Could you check for that before reading its price?') };
@@ -38,6 +36,14 @@ export const StopAfterCommit = { render: () => {
 export const CommentMenu = { render: () => screen('ai', file('src/cart/total.ts', comment())), play: press('[aria-label="Actions"]') };
 
 export const SparkleMenu = { ...CommentMenu, play: press('.prr-agent-button') };
+
+// drafting a reply to someone else's comment, as How it works shows it
+const THEIRS = { kind: 'waiting', ownPullRequest: true, aiReview: false, convention: null, when: '2 hours ago' } as const;
+const theirs = (under?: () => Element) => () => screen('comment-theirs', file('src/cart/total.ts', comment({ ...THEIRS, under })));
+export const TheirSparkleMenu = { render: theirs(), play: press('.prr-agent-button') };
+export const DraftingNeutral = { render: theirs(() => UI.resultBox.box({ running: true, words: 'Your agent is drafting a reply', action: 'Draft reply', started: Date.now() - 12000 }, on)) };
+export const DraftedReply = { render: () => screen('comment-thread', file('src/cart/total.ts', thread([comment(THEIRS),
+  comment({ aiReview: false, convention: null, body: 'Good catch. I will return early when the item is missing.' })]))) };
 
 const onTop = (improve: any) => () => screen('top', top({ own: false, improve, more: ['ai', 'ai'] }), file('src/cart/total.ts', comment({ aiReview: false, convention: null })));
 const openActions = press('.prr-page-actions .prr-agent-button');
