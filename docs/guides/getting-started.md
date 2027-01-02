@@ -29,7 +29,7 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 The helper runs on macOS and Linux. First install the [GitHub CLI](https://cli.github.com) and sign in with `gh auth login`.
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
-2. Choose your agent: Claude Code, another agent or none.
+2. Choose your agent adapter, or none.
 3. Press **Copy command** and run it in a terminal. It downloads the helper, checks the download and installs it. Preferences notices when it is done.
 4. If you chose an agent, [connect it](#connect-an-agent-adapter).
 
@@ -39,12 +39,12 @@ Your agent can run the command for you.
 
 In Preferences, under **Your agent adapter**:
 
-- **[Claude Code](../../helper/adapters/claude/README.md):** choose it and press **Connect**.
+- **[The adapter that comes with the helper](../../helper/adapters/claude/README.md):** choose it and press **Connect**.
 - **Any other agent:** choose **Other**, press **Copy prompt** and paste it into your agent, which writes an adapter. Read the code, because it runs on your computer. Then type the adapter's name and press **Connect**.
 
 ## Tools for the agent you work in
 
-Installing the helper also connects Claude Code, if you have it. If you add Claude Code later, run the install command again. See [Work with your agent](work-with-your-agent.md) for what it can then do.
+Installing the helper also connects your agent, if it is a supported one. If you install the agent later, run the install command again. See [Work with your agent](work-with-your-agent.md) for what it can then do.
 
 For another agent, add a local (stdio) MCP server. Its command is the full path to `.local/share/ai-pr-review/helper/<version>/launcher` in your home folder (not `~`), and its argument is `mcp`. Change the path after each helper update.
 

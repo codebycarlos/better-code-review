@@ -41,7 +41,7 @@ export const SignedOut = preferences({ helper: 'signed-out' }, { parameters: { s
 export const NotAgreed = preferences({ stored: { 'prr.consent': null, 'prr.consent.ai': null } }, { parameters: { sections: ['off-note'] } });
 export const NoReviewer = preferences({ helper: 'no-reviewer' }, { parameters: { sections: ['setup'] } });
 
-export const YourAi = preferences({ ai: { said: { state: 'ready', name: 'Claude', version: '1.0.0', jobs: ['review'] } } }, { parameters: { sections: ['h-ai'] } });
+export const YourAi = preferences({ ai: { said: { state: 'ready', name: 'Agent', version: '1.0.0', jobs: ['review'] } } }, { parameters: { sections: ['h-ai'] } });
 export const Prompt = row('prompt-review');
 export const Prompts = preferences({ height: 2500 }, { parameters: { sections: ['g-prompts'] }, play: inPage(() => {}) });
 export const PromptCopy = row('prompt-bulk-marked');
@@ -55,7 +55,7 @@ export const FeaturesAiNotAnswering = row('features', { ai: { said: { state: 'ti
 export const GitHubButtons = row('github');
 export const Editor = row('editor');
 export const Helper = row('helper');
-export const HelperAiConnected = row('helper', { ai: { said: { state: 'ready', id: 'claude', name: 'Claude Code', version: '1.0.0', jobs: ['improve'] } } });
+export const HelperAiConnected = row('helper', { ai: { said: { state: 'ready', id: 'claude', name: 'Agent', version: '1.0.0', jobs: ['improve'] } } });
 export const HelperSignedOut = row('helper', { helper: 'signed-out' });
 export const HelperNoGh = row('helper', { helper: 'no-gh' });
 export const HelperNoAi = row('helper', { helper: 'no-ai' });
@@ -75,18 +75,18 @@ export const EditorLinkRefused = row('editor', {}, (page: Document, view: any) =
 export const YourData = row('data');
 // The "Your agent adapter" row, open, in each of its states
 const yourAi = (ai: object) => preferences({ ai });
-const ready = { state: 'ready', id: 'claude', name: 'Claude', version: '1.0.0', jobs: ['review', 'reviews', 'stop', 'improve', 'reply', 'check'] };
+const ready = { state: 'ready', id: 'claude', name: 'Agent', version: '1.0.0', jobs: ['review', 'reviews', 'stop', 'improve', 'reply', 'check'] };
 
 const choose = (page: Document, id: string) => { const list = page.getElementById('ai-kind') as HTMLSelectElement; list.value = id; list.dispatchEvent(new (page.defaultView as any).Event('change', { bubbles: true })); };
 
 export const YourAiNone = yourAi({});
 export const YourAiOther = row('ai', { ai: {} }, (page: Document) => { choose(page, 'other'); });
 export const YourAiOtherPromptCopied = row('ai', { ai: {} }, (page: Document) => { choose(page, 'other'); page.getElementById('ai-prompt')!.click(); });
-export const YourAiConnecting = yourAi({ name: 'Claude', press: true, hold: true });
+export const YourAiConnecting = yourAi({ name: 'Agent', press: true, hold: true });
 export const YourAiConnected = yourAi({ said: ready });
 // Chrome draws the list of names itself, so this shows another one picked while the first is connected
 export const YourAiChoosingAnother = yourAi({ said: ready, name: 'my_ai' });
-export const YourAiNotAllowed = yourAi({ name: 'Claude', press: true, refused: true });
+export const YourAiNotAllowed = yourAi({ name: 'Agent', press: true, refused: true });
 export const YourAiNotFound = yourAi({ said: { state: 'missing', id: 'claude' } });
 export const YourAiWrongVersion = yourAi({ said: { state: 'version', id: 'claude', detail: 'Update your agent connection or the extension, so that they match.' } });
 export const YourAiNotAnswering = yourAi({ said: { state: 'timeout', id: 'claude', detail: 'The agent did not answer in time. Try again.' } });

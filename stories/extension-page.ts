@@ -38,7 +38,7 @@ function chromeStub(helper: string, version: number, stored: Stored, host: Recor
     const act = setInterval(() => {
       if (document.documentElement.dataset.ready !== 'true') return;
       clearInterval(act);
-      if (ai.name && ai.name !== 'Claude') { choose(document, 'other'); (document.getElementById('ai-name') as HTMLInputElement).value = ai.name; }
+      if (ai.name && ai.name !== 'Agent') { choose(document, 'other'); (document.getElementById('ai-name') as HTMLInputElement).value = ai.name; }
       if (ai.press) document.getElementById('ai-connect')!.click();
     }, 50);
   }

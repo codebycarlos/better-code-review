@@ -12,13 +12,12 @@ declare var PRR_AI_STATE: string | undefined;
     chrome.runtime.sendMessage(Object.assign({ v: C.version, type }, more), (reply: YourAiReply) => resolve(chrome.runtime.lastError ? null : reply));
   });
   const NAMES: Record<string, string> = { claude: 'Claude Code' };
-  const shownName = (id: string) => NAMES[id] || id;
   const PAGES = '../pages/';
 
   function words(ai: YourAi) {
     if (ai.state === 'ready') return ai.problem || '';
     if (ai.state === 'none') return '';
-    if (ai.state === 'missing') return 'Not found. The helper has no adapter for ' + shownName(ai.id) + '. Install the helper first, then press Connect again.';
+    if (ai.state === 'missing') return 'Not found. The helper has no adapter for that agent. Install the helper first, then press Connect again.';
     if (ai.state === 'version') return 'Wrong version. ' + ai.detail;
     return ai.detail;
   }
@@ -59,7 +58,7 @@ declare var PRR_AI_STATE: string | undefined;
   function form(on: boolean) {
     $('ai-row').hidden = on;
     if (!on) {
-      $('ai-who').textContent = connection!.id === 'claude' ? connection!.name : connection!.name + ' (adapter version ' + connection!.version + ')';
+      $('ai-who').textContent = connection!.id === 'claude' ? 'Connected' : 'Connected (adapter version ' + connection!.version + ')';
     }
     $('ai-change').hidden = on;
     $('ai-pick').hidden = !on;
@@ -84,12 +83,7 @@ declare var PRR_AI_STATE: string | undefined;
       note((reply && reply.detail) || 'The extension did not answer. Try again.', true);
       return;
     }
-    const agent = ai.state === 'ready' ? ai.name : '';
-    document.body.dataset.agent = agent;
-    $('prompts-note').textContent = $('prompts-note').textContent!.replace(/^Copy prompt and .+? use the same/, () => 'Copy prompt and ' + (agent || 'your agent') + ' use the same');
-    const review = document.getElementById('h-prompt-review');
-    if (review) review.textContent = agent ? 'Agent review (' + agent + ')' : 'Agent review';
-    $('value-ai').textContent = agent || ({ none: 'No agent connected', missing: 'Not found', version: 'Wrong version', permission: 'Not allowed' } as Record<string, string>)[ai.state] || 'Not answering';
+    $('value-ai').textContent = ({ ready: 'Connected', none: 'No agent connected', missing: 'Not found', version: 'Wrong version', permission: 'Not allowed' } as Record<string, string>)[ai.state] || 'Not answering';
     status(ai);
     $('ai-disconnect').hidden = ai.state === 'none';
     connection = ai;

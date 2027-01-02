@@ -13,10 +13,10 @@ const state = (made: object, body?: string) => () => screen('ai', file('src/cart
 const running = (words: string, action: string, noStop?: boolean) => state({ running: true, words, action, noStop, started: Date.now() - 12000 });
 const COMMIT = { hash: 'a'.repeat(40), title: 'Guard the empty cart', description: 'Return zero when the item has left the cart.', url: 'https://github.com/acme/widgets/commit/aaaaaaa' };
 
-export const Editing = { render: running('Claude is editing this', 'Edit') };
-export const Explaining = { render: running('Claude is explaining this', 'Explain') };
-export const Addressing = { render: running('Claude is addressing this', 'Address') };
-export const BulkRunning = { render: running('Claude is addressing this', 'Address', true) };
+export const Editing = { render: running('Agent is editing this', 'Edit') };
+export const Explaining = { render: running('Agent is explaining this', 'Explain') };
+export const Addressing = { render: running('Agent is addressing this', 'Address') };
+export const BulkRunning = { render: running('Agent is addressing this', 'Address', true) };
 export const Edited = { render: state({ title: 'Edited', tone: 'done', undo: true }, '`find` can return nothing when the item has left the cart. Could you check for that before reading its price?') };
 export const Explanation = { render: state({ title: 'Explanation', sub: 'only visible to you', text: 'The list can be empty here, so the next line would read a price from nothing.' }) };
 export const Addressed = { render: state({ title: 'Addressed', tone: 'done', text: 'Guarded the empty cart.', commits: [COMMIT] }) };
@@ -26,9 +26,9 @@ export const Stopped = { render: state({ title: 'Stopped. Nothing changed' }) };
 export const Reverted = { render: state({ title: 'Reverted', tone: 'done' }) };
 export const CommitKept = { render: state({ title: 'Stopped. The commit was kept', commits: [COMMIT] }) };
 export const PendingReplyAlready = { render: state({ title: 'You already have a pending reply here.' }) };
-export const NotAddressedYet = { render: state({ title: 'Claude check', verdict: 'Not addressed yet.', text: 'The price is still read without a check.', small: 'Checked commit bbbbbbb' }) };
+export const NotAddressedYet = { render: state({ title: 'Agent check', verdict: 'Not addressed yet.', text: 'The price is still read without a check.', small: 'Checked commit bbbbbbb' }) };
 export const StopAfterCommit = { render: () => {
-  setTimeout(() => UI.confirm.ask({ title: 'Keep what Claude committed?', content: UI.resultBox.commits([COMMIT]), wide: true,
+  setTimeout(() => UI.confirm.ask({ title: 'Keep what the agent committed?', content: UI.resultBox.commits([COMMIT]), wide: true,
     lines: ['It was committed before you pressed Stop.', 'Revert makes a new commit that undoes it.'], confirmLabel: 'Revert', cancelLabel: 'Leave it', run: async () => true }), 100);
   return el('div', { style: 'min-height:420px' });
 } };
@@ -97,7 +97,7 @@ export const CouldNotStop = {
     // once the run has started: stopping before then only calls it off
     await until(() => sent);
     await new Promise((next) => setTimeout(next, 100));
-    await click(canvasElement, 'button[aria-label="Stop Claude"]');
+    await click(canvasElement, 'button[aria-label="Stop agent"]');
   }
 };
 

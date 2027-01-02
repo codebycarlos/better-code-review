@@ -3,7 +3,7 @@
 import { screen, comment, file, seen, wired, type Answer, type Sent } from './page.ts';
 
 export const HEAD = 'a'.repeat(40);
-const CLAUDE = { ok: true, ai: { state: 'ready', name: 'Claude', jobs: ['reply', 'check', 'improve', 'explain', 'address'] } };
+const CLAUDE = { ok: true, ai: { state: 'ready', name: 'Agent', jobs: ['reply', 'check', 'improve', 'explain', 'address'] } };
 
 export const live = (name: string, answer: Answer, ...children: (Node | null)[]) => wired(screen(name, ...children), async (message, rows) => {
   const said = await answer(message, rows);

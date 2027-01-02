@@ -150,7 +150,7 @@ Open Preferences and press **Allow the helper**, then follow the [setup guide](d
 
 ### Choose your agent
 
-[Claude Code](helper/adapters/claude/README.md) works today. For another agent, your coding tool can [write the adapter](docs/guides/getting-started.md#connect-an-agent-adapter), or you can [write it yourself](helper/adapters/README.md). Your agent's own limits, prices and terms apply.
+[Claude Code](helper/adapters/claude/README.md) works today. For another agent, your coding tool can [write the adapter](docs/guides/getting-started.md#connect-an-agent-adapter), or you can [write it yourself](helper/adapters/README.md). Your agent's own limits, prices and terms apply. Claude is a trademark of Anthropic; this project is not affiliated with Anthropic.
 
 ## Docs
 
@@ -180,4 +180,4 @@ See [architecture](docs/architecture.md), the [extension contract](extension/CON
 
 [MIT](LICENSE). Copyright 2026 Carlos Vieira. See the [terms of use](TERMS.md).
 
-An independent project, not made or endorsed by GitHub or Anthropic.
+An independent project, not made or endorsed by GitHub.

@@ -6,7 +6,7 @@
 
 ## With the helper
 
-The helper gives your agent tools to read and change your comments. [Install the helper](getting-started.md#install-the-helper) and it connects Claude Code for you, if you have it. Other agents need [one more step](getting-started.md#tools-for-the-agent-you-work-in).
+The helper gives your agent tools to read and change your comments. [Install the helper](getting-started.md#install-the-helper) and it connects a supported agent for you, if you have one. Other agents need [one more step](getting-started.md#tools-for-the-agent-you-work-in).
 
 Then ask for what you want, with the pull request's link. For example:
 

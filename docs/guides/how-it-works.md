@@ -22,17 +22,17 @@ The helper is a small program on your computer, for macOS and Linux. It finds yo
 
 When you open a pull request, it asks GitHub for the comments and the list of files. It keeps a copy of your statuses and annotations on your computer.
 
-Installing it also gives Claude Code, if you have it, [tools to read and change your comments](work-with-your-agent.md). Whatever Claude Code reads through them is sent to its AI company, even if you never connect an adapter.
+Installing it also gives a supported agent, if you have one, [tools to read and change your comments](work-with-your-agent.md). Whatever the agent reads through them is sent to its AI company, even if you never connect an adapter.
 
 [The helper](helper.md) covers its folders and its log.
 
 ## The agent adapter
 
-An adapter is a small program that passes requests from the helper to one agent. One for Claude Code comes with the helper. For another agent, you can [add your own](getting-started.md#connect-an-agent-adapter).
+An adapter is a small program that passes requests from the helper to one agent. One [comes with the helper](../../helper/adapters/claude/README.md). For another agent, you can [add your own](getting-started.md#connect-an-agent-adapter).
 
 A connected adapter is also asked about itself and your saved reviews when you open a pull request, without a press.
 
-The Claude adapter runs Claude Code in auto permission mode. See [Agent review](ai-review.md).
+The [adapter's page](../../helper/adapters/claude/README.md) says what it is allowed to do. See [Agent review](ai-review.md).
 
 When you press an agent button:
 

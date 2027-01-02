@@ -146,7 +146,7 @@ export async function review(reviewId: string): Promise<void> {
   const since: string | null = given.since_sha;
   const answer = (await ask(given.instructions + (since ? `\n\nReview only the commits after ${since}.` : ''), { schema: SCHEMA, group: false })).structured_output;
   if (!answer.reviewed) {
-    throw new Failure(('Claude could not review this. ' + String(answer.problem ?? '').trim().slice(0, 150)).trim().slice(0, 200));
+    throw new Failure(('Agent could not review this. ' + String(answer.problem ?? '').trim().slice(0, 150)).trim().slice(0, 200));
   }
   // Claude's line numbers are those of the commit it reviewed: they are never put on a diff of another one
   let files: pulls.File[] = [], why = '', changed = false;
@@ -166,7 +166,7 @@ export async function review(reviewId: string): Promise<void> {
   const notes: string[] = [];
   if (since) {
     done.since_sha = since;
-    notes.push(`Claude was asked to review only the commits after ${since.slice(0, 7)}.`);
+    notes.push(`Agent was asked to review only the commits after ${since.slice(0, 7)}.`);
   }
   if (changed && found.length) notes.push('The pull request changed during the review, so no comments were added.');
   if (notes.length) done.message = notes.join(' ');

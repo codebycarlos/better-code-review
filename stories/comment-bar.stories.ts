@@ -40,7 +40,7 @@ export const NewPendingDark = { render: page(PENDING), globals: { files: 'new', 
 export const NewPendingNarrow = { render: page(PENDING), globals: { files: 'new', ...narrow } };
 // the README's first picture: a mistake in your own comment, marked, with what to change being typed
 const WRONG = { status: 'improve', ai: { improve: true }, body: '`find` returns nothing when the item has left the cart, so the total comes out as zero.', request: '- "the total comes out as zero": Wrong, it throws. The next line reads price from undefined.' } as const;
-const ASKED: CommentOptions = { kind: 'waiting', aiReview: false, convention: null, agent: 'Claude', author: 'alex', when: '2 hours ago', body: 'Should an empty cart total zero, or is that an error?' };
+const ASKED: CommentOptions = { kind: 'waiting', aiReview: false, convention: null, agent: 'Agent', author: 'alex', when: '2 hours ago', body: 'Should an empty cart total zero, or is that an error?' };
 export const NewPendingHero = { render: page([[ASKED], WRONG, { status: 'ready' }], {}, [4, 6]), ...react };
 // the README's picture: an agent review's comment, edited in place
 const edited = () => self.PRRUI.resultBox.box({ title: 'Edited', tone: 'done', undo: true }, { undo: () => {} });

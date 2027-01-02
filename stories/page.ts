@@ -275,7 +275,7 @@ async function draw(root: Wired) {
   const box = extra('under');
   const under = (id: string) => { if (!boxes.has(id)) boxes.set(id, box(id)); return boxes.get(id); };
   delete (PRR as unknown as { agent?: unknown }).agent;
-  PRR.agentName = alone ? '' : list.find((c) => c.agent)?.agent || 'Claude';
+  PRR.agentName = alone ? '' : list.find((c) => c.agent)?.agent || 'Agent';
   PRR.reply = {
     posted: () => list.filter((c) => c.kind === 'posted').map((c) => 'c' + c.id), openPoints: () => [], openPointKeys: () => [], busy: () => false, stop: nothing,
     flags: () => at.offers || {},

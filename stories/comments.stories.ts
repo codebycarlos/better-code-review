@@ -27,7 +27,7 @@ export const CopyPromptOnYourComment = { render: one({}), play: press(COPY) };
 // the buttons together, with an agent connected
 const buttons = one({ ai: { improve: true }, status: 'improve', request: '- "the next line reads its price": Say which line, and what to check first.' });
 export const ButtonsCopyPrompt = { render: buttons, play: press(COPY) };
-export const WithAgent = { render: one({ kind: 'waiting', ownPullRequest: false, agent: 'Claude' }), play: press(COPY) };
+export const WithAgent = { render: one({ kind: 'waiting', ownPullRequest: false, agent: 'Agent' }), play: press(COPY) };
 export const Copied = { render: one({}), play: press(COPY, ITEM) };
 export const CopyFailed = { render: one({ copy: false }), play: press(COPY, ITEM) };
 export const SetStatusMenu = { render: one({}), play: press(STATUS) };
@@ -56,7 +56,7 @@ const narrow = { globals: { viewport: { value: 'narrow' } } };
 export const OthersComment = { render: theirs({}) };
 export const OthersCommentWithReply = { render: theirs({ reply: true }) };
 export const OthersCommentWithReplyAndResolve = { render: theirs({ reply: true, resolve: true }) };
-export const OthersCommentWithAgent = { render: theirs({ reply: true, resolve: true, agent: 'Claude' }), play: press(COPY) };
+export const OthersCommentWithAgent = { render: theirs({ reply: true, resolve: true, agent: 'Agent' }), play: press(COPY) };
 export const OthersCommentResolved = { render: theirs({ kind: 'quiet', reply: true, resolve: true }) };
 export const OthersCommentNarrow = { ...narrow, render: theirs({ reply: true, resolve: true }) };
 export const OthersCommentDark = { globals: { theme: 'dark' }, render: theirs({ reply: true, resolve: true }) };

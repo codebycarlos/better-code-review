@@ -408,7 +408,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     document.querySelector('[data-prr-bulk]')?.remove();
     bulking = true;
     failures = 0;
-    const count = el('span', { role: 'status' }), halt = UI.kit.button('Stop', { 'aria-label': 'Stop ' + (PRR.agentName || 'the agent') }, 'small');
+    const count = el('span', { role: 'status' }), halt = UI.kit.button('Stop', { 'aria-label': 'Stop agent' }, 'small');
     const began = Date.now(), time = UI.resultBox.timer(began);
     const spinner = el('span', { class: 'prr-spinner', 'aria-hidden': 'true' });
     const drawn = UI.shadow('div', 'prr-page-actions', el('p', {}, spinner, ' ', count, ' ', time, ' ', halt)), row = drawn.host;
@@ -443,7 +443,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
     bulking = false;
     failures = nodes.filter(failed).length;
     const rest = nodes.length - done;
-    const summary = still ? 'Couldn\u2019t stop. ' + (PRR.agentName || 'The agent') + ' is still working.'
+    const summary = still ? 'Couldn\u2019t stop. ' + 'Agent is still working.'
       : stopped && PRR.agent?.committed(nodes) ? 'Stopped. The commit was kept.'
       : stopped ? 'Stopped. ' + done + ' of ' + nodes.length + ' finished. ' + (rest === 1 ? 'The other one wasn\u2019t changed.' : 'The other ' + rest + ' weren\u2019t changed.')
       : failures ? (nodes.length - failures) + ' done, ' + failures + ' failed.' : UI.kit.plural(nodes.length, 'comment', 'comments') + ' done.';
@@ -515,7 +515,7 @@ interface PrrPageTrack { made: PrrTrackerHandle; host: HTMLElement; key: string 
       setup: () => self.PRR_SWITCH.send({ v: PRR.contract.version, type: PRR.contract.message.OPEN_OPTIONS, section: 'h-ai' }) });
     if (failures) {
       copy.button.querySelector('.prr-icon:last-child')?.before(el('span', { class: 'prr-bulk-failed' }, failures + ' failed'));
-      copy.button.setAttribute('aria-label', (agent || 'Agent') + ' actions, ' + failures + ' failed');
+      copy.button.setAttribute('aria-label', 'Agent actions, ' + failures + ' failed');
     }
     let finish: HTMLAnchorElement | null = null;
     if (!ctx.onFiles && unsent) {

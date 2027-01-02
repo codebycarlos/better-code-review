@@ -32,14 +32,14 @@ interface PrrUi { replyPanel: PrrReplyPanel }
   // {running, problem, answer: {answer, why, sha, old} | null, folded}
   const ANSWERS: Record<string, string> = { addressed: 'Looks addressed.', partly: 'Partly addressed.', not_addressed: 'Not addressed yet.' };
   function check(state: PrrCheckState, on: { dismiss(): void; cancel(): void; again(): void; prefs?(): void }) {
-    const agent = state.agent || 'The agent';
+    const agent = 'Agent';
     if (state.running) return UI.resultBox.box({ running: true, started: state.started, action: 'Check changes', words: agent + ' is checking what changed' }, { stop: on.cancel });
     const box = el('div', { class: 'prr-note prr-check', role: 'group', 'aria-label': agent + ' check of this comment' });
     const a = state.answer;
     const close = !state.running && (a || state.problem)
       ? UI.kit.button(icon('x'), { 'aria-label': 'Close', 'data-at': 'close' }, 'icon', 'small', 'quiet') : null;
     if (close) close.addEventListener('click', () => on.dismiss());
-    const title = a && a.old ? 'Earlier ' + (state.agent || 'agent') + ' check' : (state.agent || 'Agent') + ' check';
+    const title = a && a.old ? 'Earlier agent check' : 'Agent check';
     let verdict = '', body: HTMLParagraphElement[] = [];
     if (a) {
       verdict = ANSWERS[a.answer] || agent + ' could not tell.';
@@ -66,7 +66,7 @@ interface PrrUi { replyPanel: PrrReplyPanel }
         rows: ([['explain', 'Explain', 'book'], ['address', 'Address', 'check'], ['check', 'Check changes', 'code-review']] as const)
           .map(([kind, label, icon]) => {
           const off = !!on.run && (!!on.busy?.(point) || (kind === 'address' && !!on.addressing));
-          return { id: kind, label, icon, run: on.run ? () => on.run!(point, kind) : null, disabled: off, why: off ? (on.agent || 'The agent') + ' is already running' : null, copy: () => on.copy(point, kind) };
+          return { id: kind, label, icon, run: on.run ? () => on.run!(point, kind) : null, disabled: off, why: off ? 'Agent is already running' : null, copy: () => on.copy(point, kind) };
         }) });
       menu.button.classList.add('prr-square');
       menu.button.setAttribute('aria-label', menu.name + ', ' + point.where);

@@ -307,8 +307,7 @@ interface PrrUi { reviewerRow: PrrReviewerRow }
       root.dataset.prrState = v.key;
       // nothing is drawn before the first answer: with no AI connected there may be nothing to draw at all
       root.hidden = !state.status || Boolean(v.hidden);
-      const named = state.status && state.status.using ? 'Agent review (' + state.status.using.name + ')' : 'Agent review';
-      if (title.textContent !== named) title.textContent = named;
+      if (title.textContent !== 'Agent review') title.textContent = 'Agent review';
       stateLine(v);
       details(v);
       actions(v);
