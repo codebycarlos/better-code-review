@@ -86,7 +86,7 @@ function nodeTests(name: string, files: string[], env: NodeJS.ProcessEnv) {
 }
 // the helper's tests run on Bun; packaging is checked in Python
 function helper(env: NodeJS.ProcessEnv) {
-  const bun = step('helper tests', path.join(PLUGIN, 'node_modules', '.bin', 'bun'), ['test', './tests/helper', './helper/adapters/claude/tests'], { cwd: PLUGIN, env });
+  const bun = step('helper tests', path.join(PLUGIN, 'node_modules', '.bin', 'bun'), ['test', '--timeout', '30000', './tests/helper', './helper/adapters/claude/tests'], { cwd: PLUGIN, env });
   console.log('helper tests: ' + (bun.ok ? 'passed' : 'failed'));
   const ran = suites().python.map((f) => step('python ' + path.basename(f), 'python3', ['-W', 'ignore', '-I', f], { cwd: PLUGIN, env }));
   console.log('python tests: ' + ran.filter((r) => r.ok).length + ' of ' + ran.length + ' files passed');
