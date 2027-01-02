@@ -128,7 +128,7 @@ interface PrrReplyHeld {
     return held.get(node)!;
   }
   function savedAnswer(node: string) {
-    const ai = data() && (data()!.data[node] || {}).ai;
+    const ai = ctx && data() && (data()!.data[node] || {}).ai;   // drawn before refresh has said which pull request
     return ai ? Object.assign({}, ai, { old: !!since && since.head !== ai.sha, url: 'https://github.com/' + ctx!.owner + '/' + ctx!.repo + '/commit/' + ai.sha }) : null;
   }
 
@@ -571,6 +571,7 @@ interface PrrReplyHeld {
     held.forEach((at) => { if (at.check && at.check.running) at.check.token++; });
     held.clear();
     checked.clear();
+    available = { draft: false, check: false };
     since = null; loadedFor = ''; loads++; read = { data: null, about: '' }; ctx = null; askedAt = 0;
   };
 })(self.PRR);
