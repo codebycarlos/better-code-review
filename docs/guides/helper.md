@@ -2,8 +2,6 @@
 
 The helper is a small program on your computer. It does what a web page cannot, such as reading your saved reviews and running your agent adapter.
 
-![The extension works on GitHub pages by itself. An optional helper adds more counts and passes requests to your agent. Its MCP server gives your agent tools.](../images/how-it-works.svg)
-
 To install it, see [Install the helper](getting-started.md#install-the-helper).
 
 ## Folders

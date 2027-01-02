@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Preferences links to a new **How it works** page, at the bottom and under your agent adapter.
 - The extension's own reply box under a comment is gone, with its **Reply** button. **Draft reply** saves a pending reply on GitHub, which is sent when you submit your review. Reply drafts you had not sent are deleted.
 - The `write_draft` tool is gone. Update the helper to remove it.
 - **Needs rewording** is now **Needs editing**, and the agent action **Reword** is now **Edit**.

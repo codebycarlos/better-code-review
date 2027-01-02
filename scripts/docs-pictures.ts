@@ -29,6 +29,19 @@ const card: ShotOptions = { from: 'section.file' };
 const only: ShotOptions = { alone: true };
 const onlyCard: ShotOptions = { ...card, ...only };
 const SHOTS: [name: string, ...story: Story][] = [
+  ['changes-since-narrow', 'New features/Changes since my review', 'OverviewOff', { ...only, width: 420 }],
+  ['files-viewed-bar-narrow', '5a/4 Tracker', 'FilesViewed', { ...only, width: 420 }],
+  ['submit-check-narrow', '5a/5 Submit review', 'NotAllReady', { ...only, width: 360 }],
+  ['drafting', '5b/1 Edit', 'DraftingNeutral', card],
+  ['drafting-narrow', '5b/1 Edit', 'DraftingNeutral', { ...card, width: 360 }],
+  ['agent-menu', '5b/1 Edit', 'TheirSparkleMenu', card],
+  ['agent-menu-narrow', '5b/1 Edit', 'TheirSparkleMenu', { ...card, width: 360 }],
+  ['annotate-alone', '5a/3 Annotations', 'HighlightEditor', onlyCard],
+  ['annotate-alone-narrow', '5a/3 Annotations', 'HighlightEditor', { ...onlyCard, width: 360 }],
+  ['comment-narrow', '5a/1 Comment blocks', 'StatusReady', { ...onlyCard, width: 360 }],
+  ['drafted-reply', '5b/1 Edit', 'DraftedReply', card],
+  ['drafted-reply-narrow', '5b/1 Edit', 'DraftedReply', { ...card, width: 360 }],
+  ['status-menu-narrow', '5a/1 Comment blocks', 'SetStatusMenu', { ...onlyCard, width: 360 }],
   ['annotations', '5a/3 Annotations', 'Highlighted', card],
   ['files-viewed-bar', '5a/4 Tracker', 'FilesViewed', only],
   ['status-submitted', '5a/1 Status', 'OpenMenu', only],

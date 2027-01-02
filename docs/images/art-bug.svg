@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<style>.bg{fill:#fbefff}.ln{fill:none;stroke:#1f2328;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}.f{fill:#fff}.s{fill:#1f2328}.t{stroke:#fff}.p{fill:#8250df;stroke:none}.ok{fill:#2da44e;stroke:none}.w{stroke:#fff}
+@media (prefers-color-scheme:dark){.bg{fill:#271f3c}.ln{stroke:#f0f6fc}.f{fill:#212830}.s{fill:#f0f6fc}.t{stroke:#212830}.p{fill:#ab7df8}.w{stroke:#fff}}</style>
+<circle class="bg" cx="60" cy="60" r="60"/>
+<g class="ln"><ellipse class="f" cx="60" cy="68" rx="17" ry="22"/><path class="f" d="M49 51a11 11 0 0 1 22 0"/><path d="M60 54v36M43 60l-13-8M43 70H28M45 80l-13 9M77 60l13-8M77 70h15M75 80l13 9M53 41l-6-9M67 41l6-9"/></g>
+</svg>

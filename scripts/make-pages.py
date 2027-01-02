@@ -155,7 +155,7 @@ def blocks(lines, source):
     return "\n".join(out)
 
 
-def page(source):
+def page(name, source):
     lines = (ROOT / source).read_text().split("\n")
     title = html.escape(next(l for l in lines if l.startswith("# "))[2:].strip(), quote=False)
     body = blocks(lines, source)
@@ -169,7 +169,7 @@ def page(source):
 <link rel="stylesheet" href="../ui/base.css">
 <link rel="stylesheet" href="pages.css">
 </head>
-<body>
+<body class="page-{name}">
   <main>
 {body}
   </main>
@@ -181,4 +181,4 @@ def page(source):
 OUT.mkdir(exist_ok=True)
 shutil.rmtree(OUT / "images", ignore_errors=True)
 for name, source in PAGES.items():
-    (OUT / f"{name}.html").write_text(page(source))
+    (OUT / f"{name}.html").write_text(page(name, source))

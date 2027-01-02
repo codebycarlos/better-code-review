@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<style>.bg{fill:#fff8c5}.ln{fill:none;stroke:#1f2328;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}.f{fill:#fff}.s{fill:#1f2328}.t{stroke:#fff}.p{fill:#8250df;stroke:none}.ok{fill:#2da44e;stroke:none}.w{stroke:#fff}
+@media (prefers-color-scheme:dark){.bg{fill:#2e2712}.ln{stroke:#f0f6fc}.f{fill:#212830}.s{fill:#f0f6fc}.t{stroke:#212830}.p{fill:#ab7df8}.w{stroke:#fff}}</style>
+<circle class="bg" cx="60" cy="60" r="60"/>
+<g class="ln"><path class="f" d="M36 28h34l16 16v50H36z"/><path d="M70 28v16h16M48 56h26M48 68h26M48 80h16"/></g>
+</svg>

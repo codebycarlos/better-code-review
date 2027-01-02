@@ -4,6 +4,7 @@ h1 { font-size: 24px; }
 h2 { font-size: 20px; margin-top: var(--base-size-32, 32px); }
 h3 { font-size: 16px; }
 a { color: var(--prr-accent); }
+p a, li a { text-decoration: underline; }
 a:focus-visible { outline: 2px solid var(--prr-focus); outline-offset: 2px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: var(--base-size-8, 8px); border: 1px solid var(--prr-border); text-align: left; vertical-align: top; }
@@ -13,3 +14,40 @@ pre { overflow: auto; padding: var(--base-size-16, 16px); border: 1px solid var(
 pre:focus-visible { outline: 2px solid var(--prr-focus); outline-offset: 2px; }
 img { display: block; max-width: 100%; height: auto; }
 li + li { margin-top: 4px; }
+
+/* How it works: illustrated parts, numbered steps and cards */
+.page-how-it-works main { max-width: 860px; font-size: 16px; }
+.page-how-it-works h1 { font-size: 32px; text-align: center; margin-bottom: var(--base-size-8, 8px); }
+.page-how-it-works h2 { font-size: 22px; text-align: center; margin: 56px 0 var(--base-size-24, 24px); }
+.page-how-it-works h3 { margin: var(--base-size-16, 16px) 0 var(--base-size-4, 4px); font-size: 17px; }
+.page-how-it-works p { margin: 0 0 var(--base-size-8, 8px); }
+.page-how-it-works li p, .page-how-it-works td p, .page-how-it-works .lead, .page-how-it-works h3 + p { color: var(--prr-fg-muted); }
+.lead { text-align: center; }
+.cards, .cards tbody { display: block; }
+.cards tr { display: flex; flex-wrap: wrap; gap: var(--base-size-24, 24px); }
+.cards td { box-sizing: border-box; display: block; flex: 1 1 200px; width: auto; padding: var(--base-size-24, 24px) var(--base-size-16, 16px); border: 0; border-radius: 16px; background: var(--prr-bg-subtle); text-align: center; }
+.cards + .cards { margin-top: var(--base-size-24, 24px); }
+.cards img { margin: 0 auto; }
+.cards.parts td { position: relative; padding: 0; background: none; }
+@media (min-width: 701px) { .parts td + td::before { content: "+" / ""; position: absolute; top: 36px; left: -20px; color: var(--prr-fg-muted); font-size: 36px; } }
+.tag { display: inline-block; padding: 2px 12px; border: 1px solid var(--prr-border); border-radius: 99px; font-size: 13px; font-weight: 600; }
+.tag em { font-style: normal; }
+.tag.on { border-color: transparent; background: #1a7f37; color: var(--prr-on-solid); }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps > li { position: relative; margin: 0 0 var(--base-size-32, 32px); padding-left: 48px; counter-increment: step; }
+.steps > li::before { content: counter(step); position: absolute; top: 0; left: 0; width: 32px; height: 32px; border-radius: 50%; background: #0969da; color: #fff; font-weight: 600; line-height: 32px; text-align: center; }
+.page-how-it-works .steps h3 { margin-top: 2px; }
+.steps picture img { margin-top: var(--base-size-8, 8px); }
+.page-how-it-works picture img { border-radius: 12px; box-sizing: border-box; box-shadow: 0 8px 24px #8c959f33; }
+@media (prefers-color-scheme: dark) { .page-how-it-works picture img { border: 1px solid var(--prr-border); box-shadow: none; } }
+.pair { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: var(--base-size-16, 16px); }
+.page-how-it-works blockquote { margin: var(--base-size-24, 24px) 0; padding: 14px 18px; border: 0; border-radius: 12px; background: var(--prr-attention-bg); color: var(--prr-fg); }
+.page-how-it-works blockquote p { margin: 0; }
+@media (max-width: 500px) { .page-how-it-works main > table:not(.cards) { font-size: 13px; } .page-how-it-works main > table:not(.cards) :is(th, td) { padding: var(--base-size-4, 4px); overflow-wrap: normal; } }
+.page-how-it-works .cards + p { margin-top: var(--base-size-16, 16px); }
+.page-how-it-works .lead { margin-bottom: 40px; }
+.page-how-it-works .parts h2 { margin: var(--base-size-16, 16px) 0 var(--base-size-4, 4px); font-size: 17px; }
+.page-how-it-works main > :is(table + p, p + p) { margin-top: var(--base-size-16, 16px); }
+.page-how-it-works main > p:has(+ table, + ol) { margin-bottom: var(--base-size-16, 16px); }
+.page-how-it-works p code { white-space: nowrap; }
+@media (max-width: 500px) { .steps picture { display: block; margin-left: -48px; } }

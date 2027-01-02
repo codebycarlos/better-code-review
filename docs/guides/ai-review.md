@@ -14,7 +14,7 @@ After the author pushes again, you can [review only the new commits](coming-back
 
 Your agent runs with your own models, plugins, skills and permissions. Better Code Review does not limit its tools. It isn't told where your local copy of the repository is.
 
-Nobody is there to approve a permission prompt, so a command your agent isn't allowed to run is refused. The adapter that comes with the helper can still refuse some commands. If it can't read the pull request, add `"Bash(gh pr view:*)"` and `"Bash(gh pr diff:*)"` to `permissions.allow` in `~/.claude/settings.json`.
+Nobody is there to approve a permission prompt, so a command your agent isn't allowed to run is refused. For what yours may refuse, see your adapter, such as [the built-in one](../../helper/adapters/claude/README.md#permissions).
 
 ## Follow the progress
 
