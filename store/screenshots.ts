@@ -137,8 +137,8 @@ async function main() {
 
     const drawing = await ctx.newPage();
     await drawing.setViewportSize({ width: 1280, height: 800 });
-    for (const [name, file] of [['screenshot-2-how-it-works', 'how-it-works.svg'], ['screenshot-5-what-you-need', 'what-you-need.svg']] as const) {
-      await drawing.setContent('<body style="margin:0">' + fs.readFileSync(path.join(import.meta.dirname, '..', 'docs', 'images', file), 'utf8'));
+    for (const [name, file] of [['screenshot-2-how-it-works', 'how-it-works.svg'], ['screenshot-5-what-you-need', '../docs/images/what-you-need.svg']] as const) {
+      await drawing.setContent('<body style="margin:0">' + fs.readFileSync(path.join(import.meta.dirname, file), 'utf8'));
       await shot(drawing, name);
     }
 
