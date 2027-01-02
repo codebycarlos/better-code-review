@@ -104,10 +104,6 @@ declare var PRR_AI_STATE: string | undefined;
   const SHARED = ['You may be charged extra: agent features use your own AI account.',
     'Your comments, code and prompts may be sent to an AI company.',
     'Address commits and pushes. Edit and Draft reply save to GitHub as pending.'];
-  // read before the click: reading storage during it could lose the click Chrome needs
-  let agreed = false;
-  self.PRR_SWITCH.aiAgreed().then((said: boolean) => { agreed = said; });
-
   let busy = false;
   // aria-disabled keeps the focus on the button, which a disabled one would drop
   function working(on: boolean) {
@@ -126,15 +122,11 @@ declare var PRR_AI_STATE: string | undefined;
     const request = () => chrome.permissions.request({ permissions: ['nativeMessaging'] });
     let granted = false;
     try {
-      if (agreed) granted = await request();
-      else {
-        let asked: Promise<boolean> | null = null;
-        const yes = await self.PRRUI.confirm.ask({ title: 'Connect your agent adapter?', lines: SHARED, link: { href: PAGES + 'how-it-works.html', text: 'How it works' }, confirmLabel: 'Agree and connect', opener: $('ai-connect'),
-          run: () => { asked = request(); return Promise.all([asked, self.PRR_SWITCH.agreeAi()]); } });
-        if (!yes) return;
-        agreed = true;
-        granted = await asked!;
-      }
+      let asked: Promise<boolean> | null = null;
+      const yes = await self.PRRUI.confirm.ask({ title: 'Connect your agent adapter?', lines: SHARED, link: { href: PAGES + 'how-it-works.html', text: 'How it works' }, confirmLabel: 'Agree and connect', opener: $('ai-connect'),
+        run: () => { asked = request(); return Promise.all([asked, self.PRR_SWITCH.agreeAi()]); } });
+      if (!yes) return;
+      granted = await asked!;
     } catch (e) { /* refused */ }
     if (!granted) { note('Chrome did not allow it, so nothing was connected.', true); return; }
     note('Connecting.');

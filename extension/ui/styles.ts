@@ -3,7 +3,7 @@
 // from this computer, and a script of the page must not read them. Every aria id stays inside one root.
 // Contract: PRRUI.styles is the CSS; PRRUI.shadow(tag, className, ...children) -> { host, root }.
 type PrrShadow = (tag: string, className: string, ...children: (Node | string | null | false | undefined)[]) => { host: HTMLElement; root: ShadowRoot };
-interface PrrUi { styles: string; shadow: PrrShadow; liftTips(shadow: ShadowRoot): void }
+interface PrrUi { styles: string; shadow: PrrShadow; rootOf(node: Element | null | undefined): ShadowRoot | null; liftTips(shadow: ShadowRoot): void }
 
 (function (root: typeof globalThis) {
   'use strict';
@@ -485,6 +485,9 @@ a.prr-finish-review:hover { text-decoration: none; }
     }));
   }
   UI.liftTips = liftTips;     // for a shadow root made without UI.shadow
+  // a closed root reads as null from host.shadowRoot, so ours are kept here
+  const roots = new WeakMap<Element, ShadowRoot>();
+  UI.rootOf = (node) => (node ? roots.get(node) || node.shadowRoot : null);
   UI.shadow = function (tag: string, className: string, ...children: (Node | string | null | false | undefined)[]) {
     const PRR = root.PRR;
     const host = document.createElement(tag);
@@ -492,6 +495,7 @@ a.prr-finish-review:hover { text-decoration: none; }
     const shadow = host.attachShadow({ mode: PRR.config.shadowMode });
     const style = document.createElement('style');
     style.textContent = UI.styles;
+    roots.set(host, shadow);
     shadow.append(style, ...children.filter(Boolean) as (Node | string)[]);
     liftTips(shadow);
     host.addEventListener('keydown', (event) => event.stopPropagation());     // GitHub's own shortcuts

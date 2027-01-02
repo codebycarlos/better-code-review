@@ -510,10 +510,10 @@ interface PrrReplyHeld {
       }));
       made.host.dataset.prrPoints = held;
       if (drawn) {
-        const focused = drawn.shadowRoot!.activeElement?.getAttribute('aria-label');
-        made.host.shadowRoot!.querySelector('details')!.open = !!drawn.shadowRoot!.querySelector('details')!.open;
+        const focused = UI.rootOf(drawn)!.activeElement?.getAttribute('aria-label');
+        made.root.querySelector('details')!.open = !!UI.rootOf(drawn)!.querySelector('details')!.open;
         drawn.replaceWith(made.host);
-        if (focused) Array.from(made.host.shadowRoot!.querySelectorAll('button')).find((b) => b.getAttribute('aria-label') === focused)?.focus({ preventScroll: true });
+        if (focused) Array.from(made.root.querySelectorAll('button')).find((b) => b.getAttribute('aria-label') === focused)?.focus({ preventScroll: true });
       } else at.after(made.host);
     });
   }

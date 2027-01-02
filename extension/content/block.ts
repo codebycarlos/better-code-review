@@ -583,7 +583,7 @@ interface Prr {
 
   // the agent button is redrawn with its block or bar: the focus goes to the new one
   function refocus(pops: HTMLElement | null | undefined, had: Element) {
-    const button = pops?.shadowRoot?.querySelector<HTMLElement>('[data-acts]');
+    const button = UI.rootOf(pops)?.querySelector<HTMLElement>('[data-acts]');
     if (!button) return;
     if (had.hasAttribute('data-prr-quiet')) UI.kit.returnFocus(button); else button.focus({ preventScroll: true });
   }
@@ -591,7 +591,7 @@ interface Prr {
   // a control with no data-act is found again by its kind, class and link, and its place among those like it
   const like = (n: Element) => [n.localName, n.classList[0], n.getAttribute('href')].join(' ');
   const likeIt = (of: Element, block: ShadowRoot, result: HTMLElement | null | undefined) =>
-    [block, result?.shadowRoot].flatMap((root) => Array.from(root?.querySelectorAll<HTMLElement>('a[href], button, summary') || [])).filter((n) => like(n) === like(of));
+    [block, UI.rootOf(result)].flatMap((root) => Array.from(root?.querySelectorAll<HTMLElement>('a[href], button, summary') || [])).filter((n) => like(n) === like(of));
 
   // after GitHub's reaction row when that follows our block, else right after the block
   function placeResult(p: PrrOnPage, node: HTMLElement, result: HTMLElement | null | undefined) {
@@ -599,7 +599,7 @@ interface Prr {
     let after: Element | null = p.container.querySelector(REACTIONS);
     while (after && after.parentElement !== node.parentElement) after = after.parentElement;
     if (!after || after === node || !(node.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING)) after = node;
-    if (after.nextElementSibling !== result) { const focus = result.shadowRoot!.activeElement as HTMLElement | null; after.after(result); focus?.focus({ preventScroll: true }); }
+    if (after.nextElementSibling !== result) { const focus = UI.rootOf(result)!.activeElement as HTMLElement | null; after.after(result); focus?.focus({ preventScroll: true }); }
     result.style.marginLeft = node.style.marginLeft;
     result.style.marginRight = node.style.marginRight;
   }
@@ -1138,7 +1138,7 @@ interface Prr {
     if (!bar || !bar.node.isConnected || bar.signature !== signature) {
       // by its action first: the words of the status button change with the status
       const had = bar && bar.root.activeElement, act = had && had.getAttribute('data-act'), active = had && had.textContent;
-      const inPops = bar?.pops?.shadowRoot?.activeElement;
+      const inPops = UI.rootOf(bar?.pops)?.activeElement;
       dropBar(card);
       card.querySelectorAll('.prr-thread').forEach((n) => n.remove());
       const said = el('div', {});
@@ -1242,13 +1242,13 @@ interface Prr {
       const had = drawn.get(key);
       seen.add(key);
       if (had && (had.node.isConnected || had.empty) && had.signature === signature) { placeButtons(p, key, had.pops, had.root); const fitted = tend(p, had, spots[at]!); if (fitted) fits.push(fitted); return; }
-      const active = had && (had.root.activeElement || had.result?.shadowRoot!.activeElement) as HTMLElement | null;     // an AI box moves into the new block and keeps the focus
+      const active = had && (had.root.activeElement || UI.rootOf(had.result)?.activeElement) as HTMLElement | null;     // an AI box moves into the new block and keeps the focus
       // the agent button stands apart, beside GitHub's reaction button
-      const inPops = had?.pops?.shadowRoot?.activeElement as HTMLElement | null | undefined;
+      const inPops = UI.rootOf(had?.pops)?.activeElement as HTMLElement | null | undefined;
       const act = active && active.getAttribute('data-act');
       const shown = !!had && !!had.root.querySelector('.prr-more[aria-expanded="true"]');
       const opened = !!had && !!had.root.querySelector('.prr-convention-head[aria-expanded="true"]');
-      const details = !!had?.result?.shadowRoot!.querySelector('details[open]');
+      const details = !!UI.rootOf(had?.result)?.querySelector('details[open]');
       const place_ = had && active && !act ? likeIt(active, had.root, had.result).indexOf(active) : -1;
       if (had) { release(had.node); had.node.remove(); had.result?.remove(); had.pops?.remove(); if (had.label) had.label.remove(); }
       p.container.querySelectorAll('[data-prr-block]:not(.prr-thread), .prr-label').forEach((n) => n.remove());
@@ -1257,7 +1257,7 @@ interface Prr {
       if (!made.empty) fits.push(place(p, made.node, made.root, spots[at]!));
       if (made.label) C.placeLabel(p.comment, made.label);
       if (opened) made.root.querySelector<HTMLElement>('button.prr-convention-head')?.click();
-      if (details) made.result?.shadowRoot!.querySelector('details')?.setAttribute('open', '');
+      if (details) UI.rootOf(made.result)?.querySelector('details')?.setAttribute('open', '');
       if (shown) { const more = made.root.querySelector<HTMLElement>('.prr-more'); if (more) more.click(); }
       if (!made.empty) placeResult(p, made.node, made.result);
       drawn.set(key, { node: made.node, root: made.root, result: made.result, label: made.label, said: made.said, empty: made.empty, signature, pops: made.pops });
@@ -1267,9 +1267,9 @@ interface Prr {
       else if (place_ >= 0) likeIt(active!, made.root, made.result)[place_]?.focus({ preventScroll: true });
       else if (act) {
         // a result box's next state may not have the button that was focused (Stop): its first button, or else the comment's
-        const inResult = !!had!.result && active!.getRootNode() === had!.result.shadowRoot;
-        const again = made.root.querySelector<HTMLElement>('[data-act="' + act + '"]') || made.result?.shadowRoot!.querySelector<HTMLElement>('[data-act="' + act + '"]')
-          || (inResult ? made.result?.shadowRoot!.querySelector<HTMLElement>('button') : null);
+        const inResult = !!had!.result && active!.getRootNode() === UI.rootOf(had!.result);
+        const again = made.root.querySelector<HTMLElement>('[data-act="' + act + '"]') || UI.rootOf(made.result)?.querySelector<HTMLElement>('[data-act="' + act + '"]')
+          || (inResult ? UI.rootOf(made.result)?.querySelector<HTMLElement>('button') : null);
         if (again) { if (active!.hasAttribute('data-prr-quiet')) UI.kit.returnFocus(again); else again.focus({ preventScroll: true }); }
         else if (inResult) B.focusBack(key, 'ai');
       }
@@ -1322,7 +1322,7 @@ interface Prr {
   // after a box closes or the block is redrawn: the block's button of that name, or else the comment's three dots
   B.focusBack = function (commentId: string, name: string) {
     const had = drawn.get(commentId);
-    const find = (at: PrrDrawn | PrrBar | undefined) => (at && at.node.isConnected ? at.root.querySelector<HTMLElement>('[data-act="' + name + '"]:not(:disabled)') || at.pops?.shadowRoot?.querySelector<HTMLElement>(name === 'ai' ? '[data-acts]' : '[data-acts~="' + name + '"]') || null : null);
+    const find = (at: PrrDrawn | PrrBar | undefined) => (at && at.node.isConnected ? at.root.querySelector<HTMLElement>('[data-act="' + name + '"]:not(:disabled)') || UI.rootOf(at.pops)?.querySelector<HTMLElement>(name === 'ai' ? '[data-acts]' : '[data-acts~="' + name + '"]') || null : null);
     let target = find(had) || find(Array.from(bars.values()).find((bar) => bar.id === commentId));
     if (!target) {
       const p = pageOf(commentId);

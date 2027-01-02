@@ -61,7 +61,7 @@ interface Prr { menu: PrrPageMenu }
     try { Promise.resolve(item.run({ afterClose: (fn: () => unknown) => after.push(fn) })).catch(() => {}); } catch (err) { /* the item reports its own failures */ }
     // a box the item put the cursor in keeps it: closing the menu would hand focus to the three dots
     let box = document.activeElement;
-    while (box && box.shadowRoot && box.shadowRoot.activeElement) box = box.shadowRoot.activeElement;
+    while (box && self.PRRUI.rootOf(box)?.activeElement) box = self.PRRUI.rootOf(box)!.activeElement!;
     if (box && (box.tagName === 'TEXTAREA' || box.tagName === 'INPUT')) after.push(() => (box as HTMLElement).focus());
     close();
     // GitHub gives focus back to the three-dot button when its menu closes, so what an item wants focused comes after that.

@@ -29,6 +29,16 @@ test('Explain shows the answer under the comment, and Dismiss removes it', { ski
   await page.getByText('It guards an empty list.').waitFor({ state: 'detached' });
 }));
 
+// the shipped build's roots are closed, where host.shadowRoot reads null; Playwright reads from its own world and still sees in
+test('Explain draws its box when the shadow roots read as closed', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {
+  await A.arrange(page, 'waiting');
+  await page.getByRole('button', { name: / actions, / }).first().click();
+  await page.evaluate(() => { Object.defineProperty(Element.prototype, 'shadowRoot', { configurable: true, get: () => null }); });
+  await page.locator('.prr-agent:popover-open [data-item="explain"]').click();
+  await page.getByText(/is explaining/).waitFor({ timeout: 5000 });
+  await A.started(page);
+}));
+
 test('Address runs once, leaves the status alone and shows the commit', { skip: S.skip, timeout: 60000 }, async () => A.withPage(await launch(), {}, async (page: import('playwright').Page) => {
   await open(page, 'address');
   await page.getByText(/is addressing this/).waitFor();
