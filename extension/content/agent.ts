@@ -90,6 +90,8 @@ interface Prr { agent?: any }
     boxes.delete(node);
     if (at && at.kind === 'address' && at.run) locked(() => add(DISMISSED, at.run.id + ' ' + node));
     if (points.has(node) && savedOf(node).ai && (!at || at.kind === 'check')) { delete savedOf(node).ai; save(node, { ai: null }); }
+    // the comment keeps its own saved copy, which must not come back once this one is closed
+    if (at && at.kind === 'check' && at.verdict && !points.has(node)) PRR.reply?.dismissCheck(node);
     // the answer is saved, so it is cleared there too
     // an open explanation is cleared whatever the page's copy holds
     if (at ? at.kind === 'explain' : savedOf(node).explain) { delete savedOf(node).explain; save(node, { explain: null }); }
@@ -493,7 +495,7 @@ interface Prr { agent?: any }
   }
 
   PRR.agent = {
-    box, busy, start, address: (nodes: string[]) => address(nodes), stop,
+    box, busy, start, checking: (node: string) => boxes.get(node)?.kind === 'check', address: (nodes: string[]) => address(nodes), stop,
     // Stop for a whole bulk run: what has not started yet must not start
     halt: () => { halts++; }, halts: () => halts,
     committed: (nodes: string[]) => nodes.some((node) => { const at = boxes.get(node); return !!(at && at.kind === 'address' && at.commits && at.commits.length); }),

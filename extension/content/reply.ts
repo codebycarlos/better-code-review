@@ -17,6 +17,7 @@ interface PrrReplyApi {
   failed(node: string): boolean;
   drawPoints(): void;
   reopenCheck(node: string): void;
+  dismissCheck(node: string): void;
   check(node: string, bulk?: PrrReplyBulk): Promise<PrrReplyEnded>;
   checkAll(): Promise<void>;
   offers(): { newCommits: { count: number; forced: boolean } | null };
@@ -131,6 +132,9 @@ interface PrrReplyHeld {
     return ai ? Object.assign({}, ai, { old: !!since && since.head !== ai.sha, url: 'https://github.com/' + ctx!.owner + '/' + ctx!.repo + '/commit/' + ai.sha }) : null;
   }
 
+  // closed by you, or already on screen in the agent's result box
+  const hidden = (node: string) => dismissed(node) || !!PRR.agent?.checking(node);
+
   // ---- which comments -------------------------------------------------------------------------------------------------------------
 
   const lastPosted = (row: PrrReplyRow) => data()!.comments.filter((r) => r.thread === row!.thread && !r.pending).pop() || row;
@@ -183,7 +187,7 @@ interface PrrReplyHeld {
   // the part that goes under the comment, the same element from one drawing of the block to the next
   R.box = function (node: string) {
     const at = held.get(node);
-    const saved = R.flags().check && !!savedAnswer(node) && !dismissed(node);
+    const saved = R.flags().check && !!savedAnswer(node) && !hidden(node);
     if (!at && !saved) return null;
     const have = entry(node);
     if (!(R.flags().check && (have.check || saved))) return null;
@@ -200,7 +204,7 @@ interface PrrReplyHeld {
   function fill(node: string) {
     const at = held.get(node)!;
     const on = R.flags().check;
-    const answer = on && !dismissed(node) ? (at.check && at.check.running ? null : savedAnswer(node)) : null;
+    const answer = on && !hidden(node) ? (at.check && at.check.running ? null : savedAnswer(node)) : null;
     const about = rowOf(node), folded = !!about && doneWith(about);
     const check = on && (at.check || answer) ? Object.assign({ running: false, problem: null }, at.check, { answer, folded }) : null;
     const want = JSON.stringify(check);
@@ -281,10 +285,12 @@ interface PrrReplyHeld {
   function dismissCheck(node: string) {
     const a = savedAnswer(node);
     if (a) remember(node, a.sha);
-    held.get(node)!.check = null;
+    entry(node).check = null;
     draw(node);
     back(node, a ? 'check-show' : 'check');
   }
+
+  R.dismissCheck = dismissCheck;
 
   R.reopenCheck = function (node: string) {
     remember(node, null);

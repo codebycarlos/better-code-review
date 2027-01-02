@@ -121,10 +121,10 @@ declare var PRR_TRACKING: {
     const item = (row: R, thread: R[]) => ({ row, outdated: !!row.outdated, ...stateIn(data, row, thread) });
     data.comments.forEach((r) => { if (r.pending && r.mine) pending.push(item(r, r.thread ? threads.get(r.thread)! : [r])); });
     // the page alone does not say which conversations are resolved, or that it shows them all
-    if (!data.partial && data.viewer && data.state === 'open' && options.wholeDiff !== false) {
+    if (!data.partial && data.viewer && options.wholeDiff !== false) {
       threads.forEach((thread) => {
         const first = thread.find((r) => !r.pending);
-        if (!first || thread.every((r) => r.pending || BOTS.test(r.author)) || isNote(data, thread)) return;
+        if (!first || thread.every((r) => r.pending || BOTS.test(r.author))) return;
         sent.push(item(first, thread));
       });
     }
