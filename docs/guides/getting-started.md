@@ -29,9 +29,8 @@ Next, read [Checking comments](checking-comments.md). If the pull request is you
 The helper runs on macOS and Linux. First install the [GitHub CLI](https://cli.github.com) and sign in with `gh auth login`.
 
 1. Open Preferences. Under **Helper**, press **Allow the helper** and allow what Chrome asks.
-2. Choose your agent: Claude Code, another agent or none.
-3. Press **Copy command** and run it in a terminal. It downloads the helper, checks the download and installs it. Preferences notices when it is done.
-4. If you chose an agent, [connect it](#connect-an-agent-adapter).
+2. Press **Copy command** and run it in a terminal. It downloads the helper, checks the download and installs it. Preferences notices when it is done.
+3. To use an agent, [connect it](#connect-an-agent-adapter).
 
 Your agent can run the command for you.
 

@@ -39,9 +39,16 @@ li + li { margin-top: 4px; }
 .steps > li::before { content: counter(step); position: absolute; top: 0; left: 0; width: 32px; height: 32px; border-radius: 50%; background: #0969da; color: #fff; font-weight: 600; line-height: 32px; text-align: center; }
 .page-how-it-works .steps h3 { margin-top: 2px; }
 .steps picture img { margin-top: var(--base-size-8, 8px); }
-.page-how-it-works picture img { border: 1px solid var(--prr-border); border-radius: 12px; box-sizing: border-box; }
+.page-how-it-works picture img { border-radius: 12px; box-sizing: border-box; box-shadow: 0 8px 24px #8c959f33; }
+@media (prefers-color-scheme: dark) { .page-how-it-works picture img { border: 1px solid var(--prr-border); box-shadow: none; } }
 .pair { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: var(--base-size-16, 16px); }
 .page-how-it-works blockquote { margin: var(--base-size-24, 24px) 0; padding: 14px 18px; border: 0; border-radius: 12px; background: var(--prr-attention-bg); color: var(--prr-fg); }
 .page-how-it-works blockquote p { margin: 0; }
 @media (max-width: 500px) { .page-how-it-works main > table:not(.cards) { font-size: 13px; } .page-how-it-works main > table:not(.cards) :is(th, td) { padding: var(--base-size-4, 4px); overflow-wrap: normal; } }
 .page-how-it-works .cards + p { margin-top: var(--base-size-16, 16px); }
+.page-how-it-works .lead { margin-bottom: 40px; }
+.page-how-it-works .parts h2 { margin: var(--base-size-16, 16px) 0 var(--base-size-4, 4px); font-size: 17px; }
+.page-how-it-works main > :is(table + p, p + p) { margin-top: var(--base-size-16, 16px); }
+.page-how-it-works main > p:has(+ table, + ol) { margin-bottom: var(--base-size-16, 16px); }
+.page-how-it-works p code { white-space: nowrap; }
+@media (max-width: 500px) { .steps picture { display: block; margin-left: -48px; } }

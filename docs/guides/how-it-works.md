@@ -6,46 +6,48 @@
 <tr>
 <td align="center" valign="top" width="33%">
 <img src="../images/art-extension.svg" alt="" width="120" height="120">
-<h3>Extension</h3>
+<h2>Extension</h2>
 <p>Statuses and annotations on your GitHub comments</p>
 <p><span class="tag on"><em>All you need</em></span></p>
 </td>
 <td align="center" valign="top" width="33%">
 <img src="../images/art-helper.svg" alt="" width="120" height="120">
-<h3>Helper</h3>
+<h2>Helper</h2>
 <p>Links Chrome to tools on your computer</p>
 <p><span class="tag"><em>Optional</em></span></p>
 </td>
 <td align="center" valign="top" width="33%">
 <img src="../images/art-agent.svg" alt="" width="120" height="120">
-<h3>Your agent</h3>
+<h2>Your agent</h2>
 <p>Reviews, explains and drafts for you</p>
-<p><span class="tag"><em>Optional, with an adapter</em></span></p>
+<p><span class="tag"><em>Optional, needs the helper and an adapter</em></span></p>
 </td>
 </tr>
 </table>
 
 ## Using an agent button
 
+First [add the helper](#add-the-helper), then [connect your agent](#connect-your-agent).
+
 <ol class="steps">
 <li>
 <h3>Pick what you want</h3>
 <p>Open the sparkle menu under a comment.</p>
 <picture>
-<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/comment-ai-narrow-dark.png">
-<source media="(max-width: 600px)" srcset="../images/comment-ai-narrow-light.png">
-<source media="(prefers-color-scheme: dark)" srcset="../images/comment-ai-dark.png">
-<img src="../images/comment-ai-light.png" alt="The agent menu under a review comment: Explain, Address, Check changes and Draft reply" width="640">
+<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/edit-menu-narrow-dark.png">
+<source media="(max-width: 600px)" srcset="../images/edit-menu-narrow-light.png">
+<source media="(prefers-color-scheme: dark)" srcset="../images/edit-menu-dark.png">
+<img src="../images/edit-menu-light.png" alt="The agent menu open under your pending comment, with Edit" width="640">
 </picture>
 </li>
 <li>
 <h3>Your agent gets to work</h3>
 <p>The comment shows what your agent is doing.</p>
 <picture>
-<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/agent-explaining-narrow-dark.png">
-<source media="(max-width: 600px)" srcset="../images/agent-explaining-narrow-light.png">
-<source media="(prefers-color-scheme: dark)" srcset="../images/agent-explaining-dark.png">
-<img src="../images/agent-explaining-light.png" alt="A comment with a line under it: Your agent is explaining this, with a Stop button" width="640">
+<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/editing-narrow-dark.png">
+<source media="(max-width: 600px)" srcset="../images/editing-narrow-light.png">
+<source media="(prefers-color-scheme: dark)" srcset="../images/editing-dark.png">
+<img src="../images/editing-light.png" alt="A pending comment with a line under it: Your agent is editing this, with a Stop button" width="640">
 </picture>
 </li>
 <li>
@@ -76,7 +78,7 @@
 <td align="center" valign="top" width="50%">
 <img src="../images/art-paid.svg" alt="" width="120" height="120">
 <h3>Your agent account</h3>
-<p>Agent buttons use it, and so may your agent when it uses the comment tools. You may pay extra. Check your plan.</p>
+<p>Agent buttons use it, and so may your agent when it reads or changes your comments by itself. You may pay extra. Check your plan.</p>
 </td>
 </tr>
 </table>
@@ -108,7 +110,7 @@ Running a copied prompt in your agent may be charged too.
 </li>
 <li>
 <h3>Take it to your agent</h3>
-<p>Press <strong>Copy prompt</strong> and paste it wherever you work with your agent.</p>
+<p>Press the copy button under the comment (<strong>Copy prompt</strong>) and paste it wherever you work with your agent.</p>
 <picture>
 <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../images/comment-narrow-dark.png">
 <source media="(max-width: 600px)" srcset="../images/comment-narrow-light.png">
@@ -155,7 +157,7 @@ Running a copied prompt in your agent may be charged too.
 | **Edit** | Your pending comment, rewritten, with **Undo** | Only you, until you submit |
 | **Draft reply** | A pending reply to read and change | Only you, until you submit |
 | **Explain** | The comment explained | Only you |
-| **Check changes** | Whether the comment has been addressed, and the commit checked | Only you |
+| **Check changes** | Whether the comment has been addressed, and which commit it looked at | Only you |
 | **Address** | Code changes, committed and pushed by default | Others, once pushed |
 | **Run agent review** | Its findings as pending comments | Only you, until you submit |
 
@@ -180,7 +182,7 @@ Which buttons work depends on your adapter.
 <img src="../images/art-helper.svg" alt="" width="120" height="120">
 </p>
 
-The helper is optional. It adds **Open in editor**, a count of comments left to address, submitted conversations and every file in the progress bar. You also need it to connect an agent. It runs on Mac and Linux, and needs the [GitHub CLI](https://cli.github.com), signed in with `gh auth login`.
+The helper is optional. It adds **Open in editor** and a count of comments left to address. The progress bar then shows every file, and your submitted comments too. You also need it to connect an agent. It runs on Mac and Linux, and needs the [GitHub CLI](https://cli.github.com), signed in with `gh auth login`.
 
 <ol class="steps">
 <li>
@@ -189,7 +191,7 @@ The helper is optional. It adds **Open in editor**, a count of comments left to 
 </li>
 <li>
 <h3>Copy the command</h3>
-<p>Choose your agent, or none, then press <strong>Copy command</strong>.</p>
+<p>Press <strong>Copy command</strong>.</p>
 </li>
 <li>
 <h3>Run it in a terminal</h3>
@@ -197,9 +199,11 @@ The helper is optional. It adds **Open in editor**, a count of comments left to 
 </li>
 </ol>
 
-> **Comment tools:** installing also connects a supported agent, if you have it. It can then read and change comments, including resolving conversations, without a press in the extension. Other people wrote some of what it reads, so check that you may share it.
+> **Your agent and your comments:** installing also connects a supported agent, if you have it. It can then read and change comments, including resolving conversations, without a press in the extension, and may send what it reads to the company behind it. Other people wrote some of what it reads, so check that you may share it.
 
 ## Connect your agent
+
+An adapter is the small program that lets the helper run your agent. Add the helper first.
 
 Do this in Preferences, under **Your agent adapter**, with your agent signed in.
 
@@ -217,8 +221,6 @@ Do this in Preferences, under **Your agent adapter**, with your agent signed in.
 </td>
 </tr>
 </table>
-
-You can switch or disconnect at any time.
 
 ## Where your data goes
 
@@ -247,6 +249,7 @@ We have no server and do not receive your data.
 - **When you press an agent button:** your prompt and the pull request’s address. A button on a comment also sends the comment, its thread, usernames, file, lines, nearby changes and your annotations.
 - **When you open a pull request:** a connected adapter that runs agent reviews gets its address.
 - **As your agent works:** it may read more, and may send what it reads to the company behind it.
+- **With the helper:** a supported agent can read your comments, statuses and annotations without an adapter or a press, and may send them to the company behind it.
 
 Your comments and replies go to GitHub as usual. [Privacy](privacy.md) has the full list.
 
@@ -262,7 +265,7 @@ Your comments and replies go to GitHub as usual. [Privacy](privacy.md) has the f
 <td align="center" valign="top" width="50%">
 <img src="../images/art-disconnect.svg" alt="" width="120" height="120">
 <h3>Disconnect your agent</h3>
-<p>Press <strong>Disconnect</strong> under Your agent adapter. The agent buttons stop. The comment tools stay until you remove the helper.</p>
+<p>Press <strong>Disconnect</strong> under Your agent adapter. The agent buttons stop. Your agent can still read and change comments until you remove the helper.</p>
 </td>
 </tr>
 </table>
@@ -277,7 +280,7 @@ Your comments and replies go to GitHub as usual. [Privacy](privacy.md) has the f
 <td align="center" valign="top" width="50%">
 <img src="../images/art-remove.svg" alt="" width="120" height="120">
 <h3>Remove everything</h3>
-<p>Delete your data, remove the helper, then remove the extension, in that order.</p>
+<p>Follow these three steps in order.</p>
 </td>
 </tr>
 </table>
@@ -293,7 +296,7 @@ Your comments and replies go to GitHub as usual. [Privacy](privacy.md) has the f
 <td align="center" valign="top" width="33%">
 <img src="../images/art-retry.svg" alt="" width="120" height="120">
 <h3>Try again</h3>
-<p>Press <strong>Try again</strong> or <strong>Reload page</strong> where you see it. If comments still do not load, run <code>gh auth login</code>.</p>
+<p>Press <strong>Try again</strong> or <strong>Reload page</strong> where you see it. With the helper, if comments still do not load, run <code>gh auth login</code>.</p>
 </td>
 <td align="center" valign="top" width="33%">
 <img src="../images/art-log.svg" alt="" width="120" height="120">

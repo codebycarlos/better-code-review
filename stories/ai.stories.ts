@@ -16,6 +16,7 @@ const COMMIT = { hash: 'a'.repeat(40), title: 'Guard the empty cart', descriptio
 export const Editing = { render: running('Claude is editing this', 'Edit') };
 export const Explaining = { render: running('Claude is explaining this', 'Explain') };
 export const ExplainingNeutral = { render: running('Your agent is explaining this', 'Explain') };
+export const EditingNeutral = { render: running('Your agent is editing this', 'Edit') };
 export const Addressing = { render: running('Claude is addressing this', 'Address') };
 export const BulkRunning = { render: running('Claude is addressing this', 'Address', true) };
 export const Edited = { render: state({ title: 'Edited', tone: 'done', undo: true }, '`find` can return nothing when the item has left the cart. Could you check for that before reading its price?') };
@@ -35,6 +36,8 @@ export const StopAfterCommit = { render: () => {
 } };
 
 export const CommentMenu = { render: () => screen('ai', file('src/cart/total.ts', comment())), play: press('[aria-label="Actions"]') };
+
+export const SparkleMenu = { ...CommentMenu, play: press('.prr-agent-button') };
 
 const onTop = (improve: any) => () => screen('top', top({ own: false, improve, more: ['ai', 'ai'] }), file('src/cart/total.ts', comment({ aiReview: false, convention: null })));
 const openActions = press('.prr-page-actions .prr-agent-button');
