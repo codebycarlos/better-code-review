@@ -36,7 +36,6 @@ interface Prr { agent?: any }
     return pr;
   };
   const words = (reply: any) => reply.message || reply.detail || UI.errors.words(reply);
-  const agentName = () => PRR.agentName || 'The agent';
   let version = 0;
   const redraw = () => { version++; PRR.block.redraw(); if (PRR.reply && PRR.reply.drawPoints) PRR.reply.drawPoints(); };
   const busy = (node: string) => !!(boxes.get(node) && boxes.get(node).running);
@@ -215,7 +214,7 @@ interface Prr { agent?: any }
       const sha = head || PRR.anchors.head();
       const ai = { answer: one.answer, why: String(one.text || ''), sha, ...PRR.reply.commitWords(messages.get(sha)) };
       save(node, { ai });
-      announce(agentName() + ' check: ' + checked(ai).verdict);
+      announce('Agent check: ' + checked(ai).verdict);
       return put(node, checked(ai));
     }
     if (!one.text) return fail('The agent gave no ' + (kind === 'draft' ? 'reply.' : 'answer.'));
@@ -237,7 +236,7 @@ interface Prr { agent?: any }
     put(node, { tone: 'done', title: 'Edited', old: box.seen, now: applied.body, undo: typeof box.seen === 'string' });
   }
   const explained = (text: string) => ({ kind: 'explain', tone: 'info', title: 'Explanation', sub: 'only visible to you', text });
-  const checked = (ai: any) => ({ kind: 'check', tone: 'info', title: agentName() + ' check', verdict: ANSWERS[ai.answer] || 'Unsure.', text: ai.why, small: 'Checked commit', commits: [commit(ai.sha, ai.title, ai.description)] });
+  const checked = (ai: any) => ({ kind: 'check', tone: 'info', title: 'Agent check', verdict: ANSWERS[ai.answer] || 'Unsure.', text: ai.why, small: 'Checked commit', commits: [commit(ai.sha, ai.title, ai.description)] });
   const commit = (sha: string, title?: string, description?: string) => ({ hash: sha, title: title || 'Commit ' + sha.slice(0, 7), description: description || '', url: 'https://github.com/' + ctx!.owner + '/' + ctx!.repo + '/commit/' + sha });
 
   async function undo(node: string) {
@@ -300,7 +299,7 @@ interface Prr { agent?: any }
     if (!run || run.id !== id) return;
     clearTimeout(run.timer);
     run.fails = found ? 0 : (run.fails || 0) + 1;
-    if (!found && (run.fails >= GIVE_UP || ['none', 'permission', 'missing'].includes(reply.state))) return lose(reply.ok ? agentName() + ' no longer lists this run.' : words(reply));
+    if (!found && (run.fails >= GIVE_UP || ['none', 'permission', 'missing'].includes(reply.state))) return lose(reply.ok ? 'Agent no longer lists this run.' : words(reply));
     if (!found || found.state === 'running') run.timer = window.setTimeout(poll, document.hidden ? RUN_POLL_MS * 3 : RUN_POLL_MS);
     else { run = null; addressing = false; redraw(); }
   }
@@ -437,7 +436,7 @@ interface Prr { agent?: any }
       const found = reply.ok && reply.output.runs.find((r: any) => r.id === id);
       if (!found || found.state === 'running') {
         // still working: its box and Stop stay, and the poll carries on
-        announce('Couldn\u2019t stop. ' + (reply.ok ? agentName() + ' is still working.' : agentName() + ' could not be reached.'));
+        announce('Couldn\u2019t stop. ' + (reply.ok ? 'Agent is still working.' : 'Agent could not be reached.'));
         redraw();
         return false;
       }
@@ -453,7 +452,7 @@ interface Prr { agent?: any }
   async function offerRevert(found: any) {
     const one = found.commits.length === 1;
     const revertIt = await UI.confirm.ask({
-      title: 'Keep what ' + agentName() + ' committed?', wide: true,
+      title: 'Keep what the agent committed?', wide: true,
       lines: [(one ? 'It was' : 'They were') + ' committed before you pressed Stop.'],
       content: el('div', {}, UI.resultBox.commits(found.commits), el('p', {}, 'Revert makes a new commit that undoes ' + (one ? 'it.' : 'them.'))),
       confirmLabel: 'Revert', cancelLabel: 'Leave it', plain: true, runningLabel: 'Reverting\u2026',
@@ -487,7 +486,7 @@ interface Prr { agent?: any }
     const loc = row && row.path ? row.path.split('/').pop() + (row.line ? ':' + row.line : '') : '';
     if (at.running) {
       const [action, doing] = WORKING[at.kind]!;
-      return UI.resultBox.box({ running: true, started: at.started, action, loc, words: agentName() + ' ' + doing }, { stop: () => stop(node) });
+      return UI.resultBox.box({ running: true, started: at.started, action, loc, words: 'Agent ' + doing }, { stop: () => stop(node) });
     }
     return UI.resultBox.box(Object.assign({ loc }, at), { dismiss: () => dismiss(node), undo: () => undo(node), retry: at.again });
   }

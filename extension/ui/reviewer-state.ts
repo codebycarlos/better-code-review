@@ -281,7 +281,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
 
   // input: { info: { state, own } }, both optional; view: the row's view, when there is one.
   function confirmLines(input: { info?: PrrInfo | null; using?: PrrUsing | null } = {}, view: Partial<PrrView> = {}) {
-    const lines = [input.using ? 'This starts ' + str(input.using.name) + ' on this computer with your own settings.' : 'This starts your agent reviewer.'];
+    const lines = [input.using ? 'This starts your agent on this computer with your own settings.' : 'This starts your agent reviewer.'];
     if (view.since) lines.push('It reviews only the commits since the last review.');
     if (view.key === 'reviewed') lines.push('Nothing has changed since the last review.');
     lines.push('The comments are added to your pending review.');
@@ -308,7 +308,7 @@ interface PrrUi { startReview: (options: PrrStartOptions) => Promise<PrrStarted 
     }
     if (ask) {
       const lines = confirmLines({ info, using }, view);
-      if (!(await UI.confirm.ask({ title: 'Run an agent review' + (using ? ' (' + str(using.name) + ')' : '') + ' of this pull request?', lines, wide: true, confirmLabel: 'Run agent review', opener }))) return null;
+      if (!(await UI.confirm.ask({ title: 'Run an agent review of this pull request?', lines, wide: true, confirmLabel: 'Run agent review', opener }))) return null;
     }
     if (going) going();
     const reply = await call();

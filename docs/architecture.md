@@ -11,7 +11,7 @@ In the diagrams, green is the extension, blue is the helper and what it provides
 
 - **Extension.** Adds the review tools to GitHub pages. It works on its own.
 - **[Helper](guides/helper.md).** A program on your computer that does what a web page can't. It uses your `gh` sign-in, is started by Chrome or by your agent with the `mcp` command, and opens no network port.
-- **Agent adapter.** A program the helper runs to do what the agent buttons ask, on your own account. It has all your rights. One for Claude comes with the helper and uses auto permission mode. To use another agent, see [Adapters](../helper/adapters/README.md).
+- **Agent adapter.** A program the helper runs to do what the agent buttons ask, on your own account. It has all your rights. One comes with the helper. To use another agent, see [Adapters](../helper/adapters/README.md).
 - **MCP server.** Part of the helper, giving the agent you work in [tools for your comments](guides/work-with-your-agent.md). Your agent may also reach GitHub in other ways, such as `gh`, which its own permission settings control.
 - **Copy prompt.** Copies a comment as text to paste into any agent, without the helper.
 

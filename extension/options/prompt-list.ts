@@ -33,8 +33,7 @@ declare var PRR_PROMPT_LIST: {
     const summary = el('summary', 'opt-group-name');
     // the same chevron as the rows written in options.html
     summary.appendChild(document.querySelector('svg.opt-chev')!.cloneNode(true));
-    const agent = review && document.body.dataset.agent;
-    const name = el('span', '', agent ? info.name + ' (' + agent + ')' : info.name), changed = el('span', 'opt-value', '');
+    const name = el('span', '', info.name), changed = el('span', 'opt-value', '');
     name.id = 'h-' + base;
     changed.id = base + '-changed';
     summary.append(name, changed);

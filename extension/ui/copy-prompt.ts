@@ -1,7 +1,7 @@
 // The one agent button and its popover: a row per action, which runs it with the connected agent, and beside each a button
 // that copies its prompt. With no agent the button is a copy icon and a row copies. A dialog, not a menu: each row has two buttons.
 // Arrow keys, Home, End and Escape work, and Tab goes from an action to its copy button.
-// build({ agent, rows, bulk?, start?, badge?, setup?, failed?, off? }); agent is the adapter's name, '' when none is connected.
+// build({ agent, rows, bulk?, start?, badge?, setup?, failed?, off? }); agent is set when an adapter is connected, '' when none is.
 // off says why there is nothing to do: the button is disabled and its tooltip says so.
 type PrrCopyKind = 'address' | 'general' | 'draft-reply' | 'explain' | 'check' | 'reword' | 'mine' | 'mine-words' | 'bulk-marked' | 'bulk-check';
 interface PrrCopyOn { copy(kind: PrrCopyKind): unknown; failed?: (() => void) | null }
@@ -26,7 +26,7 @@ interface PrrUi { agentMenu: { build(data: PrrAgentData): PrrAgentMenu } }
 
   function build(data: PrrAgentData): PrrAgentMenu {
     const { agent, bulk, off } = data;
-    const name = agent ? agent + ' actions' : 'Copy prompt';
+    const name = agent ? 'Agent actions' : 'Copy prompt';
     const listId = id('prr-agent');
     const said = announcer();
     const failed = el('div', {});

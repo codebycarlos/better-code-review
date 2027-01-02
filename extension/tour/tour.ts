@@ -19,7 +19,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
   const NAMES = ['Comment on src/cart/total.ts, line 12', 'Comment on src/cart/total.ts, line 18', 'Comment on src/cart/total.ts, line 22'];
   const WORDS = [BODY, 'A negative quantity lowers the total.', 'Delivery is added here and again in the summary.'];
   const LINES: [number, string][] = [[12, 'return item.price + delivery;'], [18, 'total += item.price * item.quantity;'], [22, 'return total + delivery;']];
-  const AGENT = 'Claude';
+  const AGENT = 'Agent';
   const REWORDED = 'When the item has left the cart, `find` returns nothing and reading its price throws. Could we return early?';
   const CONVENTIONS = [
     { title: 'Check a lookup before reading from it', text: 'A lookup can return nothing. Return early when it does.' },
@@ -331,7 +331,7 @@ interface PrrUi { tour: { STEPS: PrrTourStep[]; mount(parent: HTMLElement, on: {
 
   const STEPS: PrrTourStep[] = [
     {
-      title: AGENT + ' reviews first', body: 'Your agent reads the pull request and drafts the comments. You decide what stays.',
+      title: 'The agent reviews first', body: 'Your agent reads the pull request and drafts the comments. You decide what stays.',
       turn: 'Press **Run agent review**, then confirm.', done: 'Three findings, each with the convention behind it.', uses: ['reviewerRow.mount', 'commentBlock.footer', 'commentBlock.convention'],
       draw: reviewer
     },

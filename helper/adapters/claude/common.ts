@@ -7,7 +7,7 @@ import * as pull from '../../ops/pull.ts';
 import * as processes from './processes.ts';
 
 // Copying this folder to make your own? Change this one word.
-export const NAME = 'Claude';
+export const NAME = 'Agent';
 export const VERSION = '0.3.0';
 export const PR_URL = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)\/pull\/([1-9][0-9]*)$/;
 export const dataDir = (): string => path.join(home(), '.local', 'share', 'better-code-review', 'claude');
@@ -111,7 +111,7 @@ export async function ask(prompt: string, { schema, extra = [], group = true, st
   try {
     ran = await run(exe, args, { input: prompt, cwd: dataDir(), group, started });
   } catch {
-    throw new Failure('Claude could not be started. Install the helper again.', 'setup');
+    throw new Failure('Agent could not be started. Install the helper again.', 'setup');
   }
   let result: Record<string, any> = {};
   for (const line of ran.out.split('\n')) {
@@ -131,12 +131,12 @@ export function refused(result: Record<string, any>): Failure | null {
   const denied: any[] = Array.isArray(result.permission_denials) ? result.permission_denials : [];
   if (!denied.length) return null;
   const details = denied.map((d) => `${d?.tool_name}: ${JSON.stringify(d?.tool_input ?? {})}`).join('\n').slice(0, 20000);
-  return new Failure('Claude was refused permission to run a command. Allow it in your Claude settings, then try again.', 'failed', details);
+  return new Failure('Agent was refused permission to run a command. Allow it in your agent settings, then try again.', 'failed', details);
 }
 
 function claudeFailure(result: Record<string, any>, err: string): Failure {
   const said = String(result.result || err || '');
-  if (/\/login|not logged in|authentication/i.test(said)) return new Failure('Claude is signed out. Run claude in a terminal and type /login.', 'setup');
-  if (/usage limit|limit reached|hit your .*limit/i.test(said)) return new Failure('Your Claude usage limit is reached. Try again later.');
-  return refused(result) ?? new Failure('Claude could not finish. Try again.', 'failed', said.slice(0, 20000) || null);
+  if (/\/login|not logged in|authentication/i.test(said)) return new Failure('Agent is signed out. Run claude in a terminal and type /login.', 'setup');
+  if (/usage limit|limit reached|hit your .*limit/i.test(said)) return new Failure('Your agent usage limit is reached. Try again later.');
+  return refused(result) ?? new Failure('Agent could not finish. Try again.', 'failed', said.slice(0, 20000) || null);
 }

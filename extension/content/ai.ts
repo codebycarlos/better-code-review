@@ -60,7 +60,7 @@ interface Prr {
       const state = (r.ok ? r.ai && r.ai.state : r.state) || '';
       if (!['ready', 'none', 'permission'].includes(state)) return;
       const yes = state === 'ready' && r.ai!.jobs.includes('improve');
-      const name = state === 'ready' ? r.ai!.name || '' : '';
+      const name = state === 'ready' ? 'Agent' : '';
       if (yes === available.improve && name === (PRR.agentName || '')) return;
       PRR.agentName = name;
       available.improve = yes;

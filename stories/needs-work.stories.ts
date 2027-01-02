@@ -42,6 +42,6 @@ export const BulkMenu = { render: () => screen('change', top({ own: false, impro
     await new Promise((done) => setTimeout(done, 500));   // the bar is drawn once more when the saved review arrives
     await press('.prr-agent-button[aria-label$=" actions"], .prr-agent-button[aria-label="Copy prompt"]')(context);
   } };
-export const BulkMenuWithAgent = { ...BulkMenu, render: () => screen('change', top({ own: false, improve: true, more: ['improve', 'improve'] }), file('src/cart/total.ts', needs({ request: WANTED, agent: 'Claude' }))) };
+export const BulkMenuWithAgent = { ...BulkMenu, render: () => screen('change', top({ own: false, improve: true, more: ['improve', 'improve'] }), file('src/cart/total.ts', needs({ request: WANTED, agent: 'Agent' }))) };
 export const Narrow = { ...narrow, render: one({ request: WANTED }) };
 export const Dark = { ...dark, render: one({ request: WANTED }) };

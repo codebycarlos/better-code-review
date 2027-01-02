@@ -22,7 +22,7 @@ export function ais(): string[] {
 
 /** The list the installer prints. */
 export function lines(github: 'ok' | 'signed-out' | 'no-gh'): string[] {
-  const found = ais().map((name) => NAMES[name] ?? name).join(', ');
+  const found = ais().length ? 'found' : '';
   return ['Helper status:',
     '- Chrome: open Preferences, then Helper, to see that it is connected.',
     {

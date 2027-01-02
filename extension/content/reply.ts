@@ -74,7 +74,7 @@ interface PrrReplyHeld {
     async available() {
       const reply = await message('hello', {});
       const jobs = reply.ok && reply.ai && reply.ai.state === 'ready' ? reply.ai.jobs : [];
-      if (reply.ok && reply.ai) PRR.agentName = reply.ai.state === 'ready' ? reply.ai.name || '' : '';
+      if (reply.ok && reply.ai) PRR.agentName = reply.ai.state === 'ready' ? 'Agent' : '';
       return { draft: jobs.includes('reply'), check: jobs.includes('check') };
     },
     start: (job: string, comments: object[], head: string) => {
@@ -320,7 +320,7 @@ interface PrrReplyHeld {
     const inCheck = () => { const box = at.body!.querySelector('[data-kind="check"]'); return !!box && box.contains((at.node!.getRootNode() as ShadowRoot).activeElement); };
     const stop = (more: { problem?: PrrReplyProblem }) => { const held = !!at.node && inCheck(); Object.assign(state, { running: false }, more); ended = more.problem ? 'failed' : 'answered'; draw(node, !!bulk); drawnThen(() => { if (!more.problem) say(node, 'Check ready'); if (held && !inCheck()) back(node, 'check'); }); };
     draw(node, !!bulk);
-    drawnThen(() => say(node, 'The agent is checking what changed'));
+    drawnThen(() => say(node, 'Agent is checking what changed'));
     if (!bulk) focusOn(node, 'cancel');
     const row = rowOf(node);
     if (!row) return;

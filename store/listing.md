@@ -33,7 +33,7 @@ IF YOU ADD THE HELPER
 • Jump between every file you haven't viewed, including ones changed since you viewed them
 • Open files in your editor
 • Let the agent you work in read your comments and annotations, and rewrite pending ones
-The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses and annotations in a file. Add it from Preferences. It runs on Mac and Linux and needs the GitHub command line tool (gh). Installing it also adds it to Claude Code, if you have it.
+The helper is a small free program that reads GitHub for the extension and keeps a copy of your statuses and annotations in a file. Add it from Preferences. It runs on Mac and Linux and needs the GitHub command line tool (gh). Installing it also adds it to a supported agent, if you have it.
 
 IF YOU ALSO CONNECT YOUR AGENT
 • Edit a comment
@@ -41,14 +41,14 @@ IF YOU ALSO CONNECT YOUR AGENT
 • Address comments (your agent changes the code, commits and pushes), draft replies, and check if a comment was addressed
 • Review only new commits
 
-Agent features need the helper. It comes ready for Claude Code, and your agent can write an adapter for another one.
+Agent features need the helper. It comes with one adapter, and your agent can write another.
 The agent runs on your own subscription or API account, so its limits, prices and privacy terms apply.
 
 YOUR DATA
 The extension has no server, analytics or adverts. It reads no comments or code until you agree. When you press an agent button, the text goes to the agent you connected. When you open a pull request, your agent adapter is also asked for its saved reviews, with the pull request's address. Nothing is posted, edited or deleted on GitHub unless you press a button for it, except that an agent you connect can resolve or reopen a conversation, or rewrite your own pending comments.
 
 TERMS
-This is an independent project, not made or endorsed by GitHub. It is also not affiliated with or endorsed by Anthropic. It comes with no guarantees, and you use it at your own risk.
+This is an independent project, not made or endorsed by GitHub. It comes with no guarantees, and you use it at your own risk.
 Full terms: https://github.com/codebycarlos/better-code-review/blob/main/TERMS.md
 ```
 

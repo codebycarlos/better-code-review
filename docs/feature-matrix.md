@@ -1,7 +1,7 @@
 # Feature matrix
 
 - **Helper**: the program that reads GitHub for the extension. [Install it](guides/getting-started.md), then press **Allow the helper** in Preferences.
-- **Agent**: the one you connect under **Your agent adapter** in Preferences, such as [Claude Code](../helper/adapters/claude/README.md). It needs the helper.
+- **Agent**: the one you connect under **Your agent adapter** in Preferences. It needs the helper.
 
 ## When you review
 

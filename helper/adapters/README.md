@@ -1,6 +1,6 @@
 # Adapters
 
-An adapter is the small program that connects the Better Code Review Helper to one agent, on macOS and Linux. [Claude Code](https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude) is built in.
+An adapter is the small program that connects the Better Code Review Helper to one agent, on macOS and Linux. One adapter [comes with it](https://github.com/codebycarlos/better-code-review/tree/main/helper/adapters/claude).
 
 To use another agent, open Preferences and, under **Your agent adapter**, choose **Other** and press **Copy prompt**. Paste it into your coding tool. It writes the adapter and tells you the name to type. The code runs on your computer, so read it first.
 
